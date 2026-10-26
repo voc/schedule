@@ -728,10 +728,7 @@ class Schedule(dict):
                     _set_attrib(node, "guid", d["guid"])
 
             elif (
-                isinstance(d, dict)
-                or isinstance(d, OrderedDict)
-                or isinstance(d, Event)
-                or isinstance(d, ScheduleDay)
+                isinstance(d, (dict, OrderedDict, Event, ScheduleDay))
             ):
                 # location of base_url sadly differs in frab's json and xml serialization :-(
                 if parent == "schedule" and "base_url" in d:
@@ -743,10 +740,9 @@ class Schedule(dict):
                 count = len(d)
                 recording_license = ""
                 for k, v in d.items():
-                    if parent == "day":
-                        if k[:4] == "day_":
-                            # remove day_ prefix from items
-                            k = k[4:]
+                    if parent == "day" and k[:4] == "day_":
+                        # remove day_ prefix from items
+                        k = k[4:]
 
                     if (
                         k == "id"
@@ -776,7 +772,7 @@ class Schedule(dict):
                             # create room tag for each instance of a room name
                             node_ = ET.SubElement(node, "room")
                             node_.set("name", k or '')
-                            if k in self._room_ids and self._room_ids[k]:
+                            if self._room_ids.get(k):
                                 node_.set("guid", self._room_ids[k])
 
                             k = "event"
