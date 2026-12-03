@@ -214,6 +214,13 @@
             "https://www.wikidata.org/wiki/Q141455450"
           ]
         },
+        "links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Reference"
+          },
+          "description": "External links related to the conference as a whole, e.g. the base URL of a live interpretation/audio-relay service (Reference type INTERPRETATION) that per-event `interpretedLanguages[].channel` identifiers are relative to."
+        },
         "partOf": {
           "type": "array",
           "items": {
@@ -398,9 +405,17 @@
         },
         "languages": {
           "type": ["array", "null"],
+          "description": "All languages this event can be experienced in by attendees, i.e. both the original spoken language(s) and any language(s) it is interpreted into. For structured detail on which of these are interpreted, and where to find each one's audio, see `interpretedLanguages`.",
           "items": {
             "type": "string",
             "$ref": "#/definitions/Language"
+          }
+        },
+        "interpretedLanguages": {
+          "type": ["array", "null"],
+          "description": "Structured detail about the language(s) this event is available in, including real-time interpretation, e.g. provided by a service like c3lingo. When present, every language listed here should also appear in `languages`.",
+          "items": {
+            "$ref": "#/definitions/InterpretedLanguage"
           }
         },
         "abstract": {
@@ -714,12 +729,33 @@
       "examples": ["PT15M", "PT1H30M"],
       "pattern": "^P(?!$)(?:\\d+Y)?(?:\\d+M)?(?:\\d+W)?(?:\\d+D)?(?:T(?=\\d)(?:\\d+H)?(?:\\d+M)?(?:\\d+(?:\\.\\d+)?S)?)?$"
     },
+    "InterpretedLanguage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "language": {
+          "$ref": "#/definitions/Language"
+        },
+        "type": {
+          "type": "string",
+          "description": "Whether this is the language actually spoken on stage/by the speaker(s), or a real-time interpretation into another language.",
+          "enum": ["ORIGINAL", "INTERPRETATION"]
+        },
+        "channel": {
+          "type": "string",
+          "description": "Where to find/listen to this language's audio: either a full URL, or an identifier/fragment to be resolved against the conference's INTERPRETATION link (see `Conference.links`).",
+          "examples": ["#Saal_1_1_DE_EN", "https://audio.c3lingo.org/#Saal_1_1_DE_EN"]
+        }
+      },
+      "required": ["language", "type"]
+    },
     "Language": {
-      "title": "ISO 639-1 language code",
+      "title": "Language tag",
+      "description": "A primary language subtag (ISO 639-1, or ISO 639-3 for languages without a 639-1 code, e.g. sign languages), optionally followed by an ISO 3166-1 region subtag, à la BCP 47.",
       "type": "string",
-      "examples": ["en", "de"],
-      "pattern": "^[a-z]{2}$",
-      "$TODO": "Should we add an enum list of language codes here?"
+      "examples": ["en", "de", "de-DE", "pl-PL", "gsg"],
+      "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$",
+      "$TODO": "Should we add an enum list of valid primary language subtags?"
     },
     "Slug": {
       "description": "A permanent, URL-friendly identifier for an object in the context of this conference.",
@@ -750,7 +786,8 @@
             "FEEDBACK",
             "ORIGIN",
             "ACTIVITYPUB",
-            "ATPROTO"
+            "ATPROTO",
+            "INTERPRETATION"
           ]
         },
         "url": {
