@@ -215,6 +215,13 @@
             "https://www.wikidata.org/wiki/Q141455450"
           ]
         },
+        "links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Reference"
+          },
+          "description": "External links related to the conference as a whole, e.g. the base URL of a live interpretation/audio-relay service (Reference type INTERPRETATION) that per-event `audio[].channel` identifiers are relative to."
+        },
         "partOf": {
           "type": "array",
           "items": {
@@ -406,6 +413,13 @@
             "$ref": "#/definitions/Language"
           },
           "uniqueItems": true
+        },
+        "audio": {
+          "type": ["array", "null"],
+          "description": "Structured detail about the language(s) this event is available in, including real-time interpretation, e.g. provided by a service like c3lingo. When present, every language listed here should also appear in `languages`.",
+          "items": {
+            "$ref": "#/definitions/AudioChannel"
+          }
         },
         "abstract": {
           "$ref": "#/definitions/LocalizableString"
@@ -722,6 +736,26 @@
       "examples": ["PT15M", "PT1H30M"],
       "pattern": "^P(?!$)(?:\\d+Y)?(?:\\d+M)?(?:\\d+W)?(?:\\d+D)?(?:T(?=\\d)(?:\\d+H)?(?:\\d+M)?(?:\\d+(?:\\.\\d+)?S)?)?$"
     },
+    "AudioChannel": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "Whether this is the language actually spoken on stage/by the speaker(s), or a real-time interpretation into another language.",
+          "enum": ["ORIGINAL", "INTERPRETATION"]
+        },
+        "channel": {
+          "type": "string",
+          "description": "Where to find/listen to this language's audio: An identifier/fragment to be resolved against the conference's INTERPRETATION link (see `Conference.links`) or an MP4 container metadata.",
+          "examples": ["#s1", "#s1.1", "#Saal_1_1"]
+        },
+        "language": {
+          "$ref": "#/definitions/Language"
+        }
+      },
+      "required": ["language", "type"]
+    },
     "Language": {
       "title": "BCP47 language tag",
       "description": "A language tag as defined by BCP47 (RFC 5646) in its canonical form: the language subtag (ISO 639-1 if one exists, ISO 639-3 otherwise), optionally followed by script, region and further subtags. Plain ISO 639-1 codes stay valid.",
@@ -758,7 +792,8 @@
             "FEEDBACK",
             "ORIGIN",
             "ACTIVITYPUB",
-            "ATPROTO"
+            "ATPROTO",
+            "INTERPRETATION"
           ]
         },
         "url": {
