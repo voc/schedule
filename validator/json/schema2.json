@@ -398,11 +398,13 @@
           ]
         },
         "languages": {
+          "description": "Languages of the event, ordered by relevance: the first entry is the primary language. May include sign languages, e.g. `gsg` (German Sign Language).",
           "type": ["array", "null"],
           "items": {
             "type": "string",
             "$ref": "#/definitions/Language"
-          }
+          },
+          "uniqueItems": true
         },
         "abstract": {
           "$ref": "#/definitions/LocalizableString"
@@ -716,11 +718,11 @@
       "pattern": "^P(?!$)(?:\\d+Y)?(?:\\d+M)?(?:\\d+W)?(?:\\d+D)?(?:T(?=\\d)(?:\\d+H)?(?:\\d+M)?(?:\\d+(?:\\.\\d+)?S)?)?$"
     },
     "Language": {
-      "title": "ISO 639-1 language code",
+      "title": "BCP47 language tag",
+      "description": "A language tag as defined by BCP47 (RFC 5646) in its canonical form: the language subtag (ISO 639-1 if one exists, ISO 639-3 otherwise), optionally followed by script, region and further subtags. Plain ISO 639-1 codes stay valid.",
       "type": "string",
-      "examples": ["en", "de"],
-      "pattern": "^[a-z]{2}$",
-      "$TODO": "Should we add an enum list of language codes here?"
+      "examples": ["en", "de", "pt-BR", "zh-Hans", "es-419", "gsg"],
+      "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-[A-Za-z0-9]{1,8})*$"
     },
     "Slug": {
       "description": "A permanent, URL-friendly identifier for an object in the context of this conference.",
@@ -808,7 +810,7 @@
         "en": "The Opening covers everything you need to know about the Congress…"
       }],
       "patternProperties": {
-        "^[a-z]{2}$": {
+        "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-[A-Za-z0-9]{1,8})*$": {
           "type": "string"
         }
       }
