@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://c3voc.de/schema/schedule2",
-  "version": "beta-1",
+  "version": "beta-2_wip",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -243,6 +243,7 @@
           "type": "array",
           "items": {
             "type": "object",
+            "additionalProperties": false,
             "properties": {
               "type": {
                 "type": "string",
