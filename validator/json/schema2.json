@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://c3voc.de/schema/schedule2",
-  "version": "beta-1",
+  "version": "beta-2_wip",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -134,8 +134,9 @@
           "properties": {
             "name": {
               "type": "string",
-              "examples": ["Europe/Amsterdam", "Europe/Berlin", "UTC"],
-              "pattern": "^([A-Z][a-z]+/[A-Z][a-z]+)|UTC$"
+              "description": "IANA time zone database name (tzdb), e.g. as listed in https://en.wikipedia.org/wiki/List_of_tz_database_time_zones. The pattern only checks the syntax, not that the zone exists.",
+              "examples": ["Europe/Amsterdam", "Europe/Berlin", "America/New_York", "US/Pacific", "UTC"],
+              "pattern": "^[A-Z][A-Za-z0-9_+-]*(/[A-Z][A-Za-z0-9_+-]*)*$"
             }
           }
         },
@@ -250,6 +251,7 @@
           "type": "array",
           "items": {
             "type": "object",
+            "additionalProperties": false,
             "properties": {
               "type": {
                 "type": "string",
@@ -404,12 +406,13 @@
           ]
         },
         "languages": {
+          "description": "All languages this event can be experienced in by attendees, i.e. both the original spoken language(s) and any language(s) it is interpreted into, ordered by relevance: the first entry is the primary language. May include sign languages, e.g. `gsg` (German Sign Language). For structured detail on which of these are interpreted, and where to find each one's audio, see `interpretedLanguages`.",
           "type": ["array", "null"],
-          "description": "All languages this event can be experienced in by attendees, i.e. both the original spoken language(s) and any language(s) it is interpreted into. For structured detail on which of these are interpreted, and where to find each one's audio, see `interpretedLanguages`.",
           "items": {
             "type": "string",
             "$ref": "#/definitions/Language"
-          }
+          },
+          "uniqueItems": true
         },
         "interpretedLanguages": {
           "type": ["array", "null"],
@@ -514,7 +517,7 @@
         "guid": {
           "type": "string",
           "format": "uuid",
-          "description": "Person UUID generated from email address via uuid5(NS_URL, 'acct:user@domain.tld') or random uuid4() if email not available"
+          "description": "Person UUID, if not available it can be generated from email address via uuid5(NS_URL, 'acct:user@domain.tld') or random uuid4() if email not available"
         }
       },
       "required": ["name"]
@@ -585,7 +588,11 @@
         "guid": {
           "type": "string",
           "format": "uuid",
-          "description": "Person UUID generated from email address via uuid5(NS_URL, 'acct:user@domain.tld') or random uuid4() if email not available"
+          "description": "Person UUID, if not available it can be generated from email address via uuid5(NS_URL, 'acct:user@domain.tld') or random uuid4() if email not available"
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Z0-9]+$"
         },
         "url": {
           "type": "string",
@@ -750,12 +757,11 @@
       "required": ["language", "type"]
     },
     "Language": {
-      "title": "Language tag",
-      "description": "A primary language subtag (ISO 639-1, or ISO 639-3 for languages without a 639-1 code, e.g. sign languages), optionally followed by an ISO 3166-1 region subtag, à la BCP 47.",
+      "title": "BCP47 language tag",
+      "description": "A language tag as defined by BCP47 (RFC 5646) in its canonical form: the language subtag (ISO 639-1 if one exists, ISO 639-3 otherwise), optionally followed by script, region and further subtags. Plain ISO 639-1 codes stay valid.",
       "type": "string",
-      "examples": ["en", "de", "de-DE", "pl-PL", "gsg"],
-      "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$",
-      "$TODO": "Should we add an enum list of valid primary language subtags?"
+      "examples": ["en", "de", "pt-BR", "zh-Hans", "es-419", "gsg"],
+      "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-[A-Za-z0-9]{1,8})*$"
     },
     "Slug": {
       "description": "A permanent, URL-friendly identifier for an object in the context of this conference.",
@@ -844,7 +850,7 @@
         "en": "The Opening covers everything you need to know about the Congress…"
       }],
       "patternProperties": {
-        "^[a-z]{2}$": {
+        "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-[A-Za-z0-9]{1,8})*$": {
           "type": "string"
         }
       }
