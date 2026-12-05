@@ -352,7 +352,7 @@
         "guid": {
           "type": "string",
           "format": "uuid",
-          "description": "Person UUID generated from email address via uuid5(NS_URL, 'acct:user@domain.tld') or random uuid4() if email not available"
+          "description": "Person UUID, if not available it can be generated from email address via uuid5(NS_URL, 'acct:user@domain.tld') or random uuid4() if email not available"
         },
         "id": {
           "type": "integer",
