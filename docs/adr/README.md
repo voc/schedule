@@ -17,4 +17,4 @@ They are meant for implementers of producers and consumers (pretalx, hub, frab, 
 | ADR | Title | Status |
 |-----|-------|--------|
 | [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
-| [0002](0002-title-and-abstract-are-plain-text.md) | Event title and abstract are plain text | Accepted |
+| [0002](0002-title-subtitle-and-abstract-are-plain-text.md) | Event title, subtitle and abstract are plain text | Accepted |
