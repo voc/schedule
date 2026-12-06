@@ -32,19 +32,44 @@ workflow does the rest, so nobody edits version strings, tags or the web server 
 |--------|---------|----------------|---------|
 | `develop`, `schedule2`, feature branches | work in progress | `<next>_wip` | `beta-2_wip` |
 | `schedule2-beta` | beta | `beta-N` | `beta-2` |
+| `schedule2-gamma`, `schedule2-delta`, … | next channels | `gamma-N`, `delta-N`, … | `gamma-1` |
 | `schedule2-release` (later) | stable | to be decided | `1.0.0` |
 
 On work-in-progress branches the `version` field always names the *next* version plus `_wip`.
+That name also decides the target branch: a change that breaks consumers moves the work in
+progress to the next channel, e.g. from `beta-3_wip` to `gamma-1_wip`.
+
+### Compatibility within a channel
+
+Within a channel, a new version must not break consumers that handle the earlier versions of
+that channel. A change that does break them starts a new channel with its own branch,
+named after the next Greek letter (`schedule2-gamma`, `schedule2-delta`, …). Each channel is
+maintained on its own branch, so a consumer can stay on a channel and still get compatible updates.
+
+Seen from a consumer, a change is breaking if a document valid under the new version
+can contain something an older consumer does not expect. For example:
+
+- removing or renaming a field, or changing its type or meaning;
+- making a required field optional, or allowing `null` where it was not allowed before;
+- widening a pattern, format or enum: new enum values, new date formats, longer language tags.
+
+Usually not breaking for consumers:
+
+- adding an optional field, as long as consumers ignore fields they do not know (see open questions);
+- tightening a rule (a new required field, a narrower pattern), which affects producers only;
+- clarifying descriptions without changing what is valid.
 
 ### Release workflow
 
-On every push to `schedule2-beta` (and later `schedule2-release`), the workflow:
+On every push to a channel branch (`schedule2-beta`, `schedule2-gamma`, …, later
+`schedule2-release`), the workflow:
 
 1. **Validates**: checks the schema against its metaschema, validates the examples, and runs the
    schema rule tests (`pytest validator/json`). The same checks run on pull requests targeting
    these branches, so a failure blocks the merge rather than the release.
 2. **Derives the version** from the schema's `version` field by removing the `_wip` suffix, and
-   checks that it fits the branch's channel (e.g. `beta-N` on `schedule2-beta`).
+   checks that it fits the branch's channel (e.g. `beta-N` on `schedule2-beta`), so work in
+   progress for the next channel cannot be released into the current one.
    If a tag for that version already exists, the workflow fails: a version is published once and
    never changed.
 3. **Stamps the release**: writes the final version into the `version` field (and, where the
@@ -69,6 +94,15 @@ On every push to `schedule2-beta` (and later `schedule2-release`), the workflow:
 - Whether `schedule2-beta` is merged from `schedule2` or from `develop`, and whether release
   commits are merged back.
 - The version format for the stable channel.
+- Whether consumers must ignore unknown fields. If not, even adding an optional field breaks
+  them, and every new field needs a new channel.
+- Whether tightening rules, which only breaks producers, is allowed within a channel.
+- How breaking changes are spotted during review: a pull request checklist or label, or an automated
+  diff of the schema against the channel's previous version.
+- How long older channels are maintained, and which channel the unversioned URL serves while
+  several are active.
+- Which of the changes made since `beta-1` break consumers (e.g. BCP47 language tags, and
+  date-only `conference.start`/`end` if adopted), and so belong in `gamma-1` instead of `beta-2`.
 
 ## Consequences
 
