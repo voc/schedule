@@ -117,8 +117,6 @@ On every push to a channel branch (`schedule2-beta`, `schedule2-gamma`, …, lat
 - How breaking changes are spotted during review: a pull request checklist or label, or an automated
   diff of the schema against the channel's previous version.
 - Whether "the last two versions" means versions or channels.
-- Whether date-only `conference.start`/`end` (a new format for an existing field) counts as
-  breaking, and so belongs in `gamma-1` instead of `beta-2`.
 
 ## Consequences
 
