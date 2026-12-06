@@ -22,3 +22,11 @@ They are meant for implementers of producers and consumers (pretalx, hub, frab, 
 | [0004](0004-publishing-schema-versions.md) | Publishing schema versions | Proposed |
 | [0005](0005-extensibility.md) | Extensibility of schedule2 | Proposed |
 | [0006](0006-conference-start-and-end.md) | Conference start and end | Proposed |
+| [0007](0007-conference-acronym.md) | Conference acronym | Proposed |
+| [0008](0008-schedule-states.md) | Schedule states | Proposed |
+| [0009](0009-event-order.md) | Order of events | Proposed |
+| [0010](0010-meta-events-without-room.md) | Meta events without a room | Proposed |
+| [0011](0011-required-nullable-subtitle-and-abstract.md) | Subtitle and abstract are required, but may be null | Proposed |
+| [0012](0012-reference-service.md) | Reference service | Proposed |
+| [0013](0013-untranslated-names.md) | Names are not translated | Proposed |
+| [0014](0014-event-types.md) | Event types | Proposed |
