@@ -118,6 +118,11 @@ class Schedule(dict):
             })
 
         if "days" in self["conference"]:
+            # days loaded from json are plain dicts, but e.g. get_day_from_time() needs day.start/day.end
+            self["conference"]["days"] = [
+                day if isinstance(day, ScheduleDay) else ScheduleDay(json=day)
+                for day in self["conference"]["days"]
+            ]
             self._generate_stats("start" not in self["conference"])
         else:
             self["conference"]["days"] = []
