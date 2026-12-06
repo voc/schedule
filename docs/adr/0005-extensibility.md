@@ -2,7 +2,7 @@
 
 - Status: Proposed
 - Date: 2026-12-06
-- Issue: https://github.com/voc/schedule/issues/177
+- Issue: https://github.com/voc/schedule/issues/177 https://github.com/voc/schedule/issues/191
 
 ## Context
 
