@@ -13,12 +13,10 @@ means when the room is missing. The schema also has an open `$TODO` about allowi
 
 A `MetaEvent` without a `room` applies to all rooms, e.g. a dinner break for the whole conference.
 
-## Open questions
-
-- Should a `MetaEvent` be able to apply to several, but not all, rooms (e.g. a list of rooms)?
+Meta events for several, but not all, rooms are not covered yet; this is tracked for a future
+release in https://github.com/voc/schedule/issues/190.
 
 ## Consequences
 
-- The description of `MetaEvent.room` states the meaning; the `$TODO` is resolved or turned into
-  the open question above.
+- The description of `MetaEvent.room` states the meaning, and its `$TODO` points to issue 190.
 - Producers export conference-wide breaks once, without a room, instead of once per room.

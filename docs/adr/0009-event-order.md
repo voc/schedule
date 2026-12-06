@@ -14,10 +14,11 @@ does not say so. Implementers asked whether this is binding.
 The order of `schedule.events` is required. Producers sort events by start time. Events with the
 same start time are sorted by the order of their room in `conference.rooms`; events without a room
 (e.g. `MetaEvent`s for all rooms, or events with only a `location`) come first within their time slot.
+The order of unscheduled events (without a start time, e.g. in a `DRAFT` schedule) is not defined;
+producers typically keep the order in which they were created or submitted.
 
 ## Open questions
 
-- Where do unscheduled events (no start time, e.g. in a `DRAFT` schedule) go?
 - JSON Schema cannot check the order. Should the rule tests or a separate checker verify it?
 
 ## Consequences

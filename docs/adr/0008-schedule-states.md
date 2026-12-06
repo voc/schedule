@@ -20,6 +20,10 @@ states mean. The pretalx exporter uses `ARCHIVED` for a schedule release that is
 `ARCHIVED` describes the conference, not a superseded release: an older release of a running
 conference is still `PUBLISHED`.
 
+`schedule.version` (the version of the schedule data, not of the schema) is required in every
+state. In a `DRAFT` schedule without a release name, producers use a placeholder such as `wip`, as
+pretalx does. Consumers must not assume that a `DRAFT` schedule is unchanged because its version is.
+
 ## Open questions
 
 - Does the hub or C3VOC tooling rely on any state when deciding what to import?

@@ -23,9 +23,7 @@ underscores, at least 3 characters, starting with a letter or digit, plus at mos
 Producers whose own event slug does not fit (e.g. pretalx short forms with hyphens or dots)
 let the organiser configure a schedule2 acronym or derive one, e.g. by removing the hyphens.
 
-## Open questions
-
-- Are underscores still needed? The pattern keeps them because the previous one allowed them.
+Underscores stay allowed, e.g. for `rc3_2026-subconference2`.
 
 ## Consequences
 

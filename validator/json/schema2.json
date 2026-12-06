@@ -36,7 +36,9 @@
       "additionalProperties": false,
       "properties": {
         "version": {
-          "type": "string"
+          "description": "Version of the schedule data (not of this schema), e.g. a release name or timestamp. Also required in DRAFT schedules; producers without a release name use e.g. `wip`. The schema version is given in `$schema`.",
+          "type": "string",
+          "examples": ["2024-12-26 20:23", "1.2", "wip"]
         },
         "state": {
           "description": "The state of the schedule, indicating whether it is a draft or has been published.",
@@ -113,7 +115,7 @@
         "acronym": {
           "description": "Short name of the conference, used e.g. in C3VOC and media.ccc.de file names: lowercase letters, digits and underscores, at least 3 characters. A year is part of the acronym without a hyphen (`democon2026`, not `democon-2026`). A sub-conference may add one suffix after a hyphen that starts with a letter (`democon2026-workshops`).",
           "type": "string",
-          "examples": ["40c3", "rc3", "democon2026", "democon2026-workshops"],
+          "examples": ["40c3", "rc3", "democon2026", "democon2026-workshops", "rc3_2026-subconference2"],
           "pattern": "^[a-z0-9][a-z0-9_]{2,}(-[a-z][a-z0-9_]*)?$"
         },
         "title": {
@@ -552,7 +554,7 @@
           ]
         },
         "room": {
-          "$TODO": "should we allow multiple rooms for meta events?",  
+          "$TODO": "multiple (but not all) rooms for meta events, see https://github.com/voc/schedule/issues/190",  
           "$ref": "#/definitions/RoomReference"
         }
       }

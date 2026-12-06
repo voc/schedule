@@ -267,7 +267,7 @@ def test_datetime_without_offset_is_rejected(published, field, value):
 
 # --- conference.acronym -----------------------------------------------------------
 
-@pytest.mark.parametrize('value', ['39c3', 'rc3', 'democon2026', 'democon2026-workshops', '38c3-haecksen'])
+@pytest.mark.parametrize('value', ['39c3', 'rc3', 'democon2026', 'democon2026-workshops', '38c3-haecksen', 'rc3_2026-subconference2'])
 def test_acronym_is_valid(published, value):
     published['schedule']['conference']['acronym'] = value
     assert_valid(published)
