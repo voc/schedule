@@ -18,3 +18,4 @@ They are meant for implementers of producers and consumers (pretalx, hub, frab, 
 |-----|-------|--------|
 | [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
 | [0002](0002-title-subtitle-and-abstract-are-plain-text.md) | Event title, subtitle and abstract are plain text | Accepted |
+| [0003](0003-markup-in-descriptions.md) | Markup in descriptions | Proposed |
