@@ -219,7 +219,8 @@ def get_version():
 
 
 def generator_info():
-    module = path.splitext(path.basename(__main__.__file__))[0] \
+    # __main__ has no __file__ in the REPL, `python -c` or Jupyter
+    module = path.splitext(path.basename(getattr(__main__, '__file__', 'interactive')))[0] \
         .replace('schedule_', '')
     return ({
         "name": "voc/schedule/" + module,
