@@ -18,6 +18,12 @@ Publishing `schema2.json` is a manual process today:
 - Exports declare the version they target as a fragment of the schema URL in `$schema`, e.g.
   `"$schema": "https://c3voc.de/schema/schedule2#beta-2"`.
   The fragment is never sent to the server, so this URL alone cannot serve older versions.
+- The media types `application/vnd.c3voc.schedule+json` (schedule2, registered 2026-12-01) and
+  `application/vnd.c3voc.schedule+xml` (schedule.xml) are registered with IANA. Both cover later
+  versions of their schema and have no version parameter, so the schema version is not part of
+  the media type. The schedule2 registration names `https://c3voc.de/schema/schedule2` as the
+  specification, points to this repository for earlier versions, and states:
+  "Consumers should ignore unknown properties and unknown enum values."
 - `.github/workflows/validate.yml` only triggers on `master`, which does not exist (the default
   branch is `develop`), so the schema checks do not run on pushes or pull requests.
 
@@ -51,12 +57,12 @@ can contain something an older consumer does not expect. For example:
 
 - removing or renaming a field, or changing its type or meaning;
 - making a required field optional, or allowing `null` where it was not allowed before;
-- widening a pattern, format or enum in a way older consumers cannot handle: new enum values,
-  new date formats.
+- widening a pattern or format in a way older consumers cannot parse, e.g. a new date format.
 
 Usually not breaking for consumers:
 
-- adding an optional field: consumers must ignore fields they do not know;
+- adding an optional field or a new enum value: consumers must ignore unknown properties and
+  unknown enum values, as the IANA registration states;
 - tightening a rule (a new required field, a narrower pattern), which affects producers only;
 - clarifying descriptions without changing what is valid;
 - widening a value space that keeps every previously valid value, such as the BCP47 language
@@ -64,7 +70,7 @@ Usually not breaking for consumers:
 
 ### Support window
 
-Consumers must ignore fields they do not know. The Congress infrastructure supports at least the
+Consumers must ignore unknown properties and unknown enum values. The Congress infrastructure supports at least the
 last two versions at any time, so producers have one version of overlap to migrate.
 
 ### Release workflow
@@ -86,8 +92,10 @@ On every push to a channel branch (`schedule2-beta`, `schedule2-gamma`, …, lat
    file attached. The release notes list the `feat(schema2)`/`fix(schema2)` commits since the
    previous tag.
 5. **Deploys**: publishes the schema to `https://c3voc.de/schema/schedule2`, which always serves
-   the latest version of the most stable channel. Each version also stays available at a
-   permanent versioned location (see open questions).
+   the newest stable version. Until a stable version exists, it serves the newest pre-release
+   (currently `beta-1`). It does not serve older versions: those are fetched from git, via their
+   tag (e.g. `https://github.com/voc/schedule/blob/schema2/beta-2/validator/json/schema2.json`)
+   or the GitHub release.
 6. **Opens the next cycle**: opens a pull request against `develop` that sets `version` to the
    next `_wip` value (e.g. `beta-3_wip`).
 
@@ -96,17 +104,17 @@ On every push to a channel branch (`schedule2-beta`, `schedule2-gamma`, …, lat
 - How `https://c3voc.de/schema/schedule2` is deployed today, and which mechanism the workflow uses
   (push to the web server via SSH, a commit to the website repository, or GitHub Pages behind a
   proxy).
-- Where older versions are served permanently: only as GitHub release assets, or also at a
-  versioned URL (e.g. `https://c3voc.de/schema/schedule2/beta-2`).
-- Whether a beta channel URL should serve the newest beta once a stable release exists.
+- Whether the IANA registration's pointer to earlier versions (`blob/master/...`, which GitHub
+  redirects to `develop`, i.e. work in progress) should point to the tags or releases once they exist.
+- Whether the schedule.xml XSD follows the same process. `https://c3voc.de/schedule/schema.xsd`
+  currently redirects to the development head on GitHub instead of a released file.
 - Whether `schedule2-beta` is merged from `schedule2` or from `develop`, and whether release
   commits are merged back.
 - The version format for the stable channel.
 - Whether tightening rules, which only breaks producers, is allowed within a channel.
 - How breaking changes are spotted during review: a pull request checklist or label, or an automated
   diff of the schema against the channel's previous version.
-- Whether "the last two versions" means versions or channels, and which channel the unversioned
-  URL serves while several are active.
+- Whether "the last two versions" means versions or channels.
 - Whether date-only `conference.start`/`end` (a new format for an existing field) counts as
   breaking, and so belongs in `gamma-1` instead of `beta-2`.
 
