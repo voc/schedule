@@ -14,11 +14,70 @@ Originally developed for the Chaos Computer Club events (C3), this library suppo
 - **Flexible Data Sources**: Support for web APIs, local files, and custom data sources
 - **Multiple Converters**: Built-in converters for various data sources and formats
 
+
+## Supported Formats
+
+### Input Formats
+
+- **JSON**: 
+    - C3VOC schedule2.json format aka [vnd.c3voc.schedule+json](https://www.iana.org/assignments/media-types/application/vnd.c3voc.schedule+json)
+    - C3VOC schedule.json format
+- **iCal**: RFC 5545 iCalendar format
+- **Pretalx API**: Direct API integration
+- **CSV**: Custom CSV formats (see examples in [parent folder](https://github.com/voc/schedule/blob/master/csv2schedule_deu.py))
+
+### Output Formats
+
+- **JSON**:
+    - C3VOC schedule2.json format aka [vnd.c3voc.schedule+json](https://www.iana.org/assignments/media-types/application/vnd.c3voc.schedule+json)
+    - C3VOC schedule.json format
+- **XML**: CCC / Frab schedule XML aka [vnd.c3voc.schedule+xml](https://www.iana.org/assignments/media-types/application/vnd.c3voc.schedule+xml)
+- **iCal**: RFC 5545 format (TODO?)
+
+
+
 ## Installation
 
 ```bash
 pip install c3voc-schedule-tools
 ```
+
+### Installing without lxml
+
+`lxml` is declared as a regular dependency, but the library only imports it optionally
+(`voc/schedule.py` falls back to the standard library `xml.etree.ElementTree` when `lxml`
+is missing). This is useful on platforms where `lxml` has no prebuilt wheel and compiling
+it against `libxml2`/`libxslt` is not an option.
+
+> The fallback exists since version 1.2.0. Version 1.1.0 and older import `lxml`
+> unconditionally and fail with `ModuleNotFoundError: No module named 'lxml'`.
+
+pip resolves dependencies automatically, so you have to skip them and install the rest
+yourself:
+
+```bash
+# from PyPI
+pip install --no-deps "c3voc-schedule-tools>=1.2.0"
+pip install requests python-dateutil pytz six "gql>=3.0.0a5" "aiohttp>=3.7.4.post0" \
+  GitPython beautifulsoup4 html5lib icalendar pydantic ics
+```
+
+From a source checkout, filter `lxml` out of `requirements.txt`:
+
+```bash
+grep -v '^lxml' requirements.txt > requirements-nolxml.txt
+pip install -r requirements-nolxml.txt
+pip install --no-deps .
+```
+
+**Limitations without lxml:**
+
+- JSON import/export, XML export and pretalx/webcal/generic sources work as usual.
+- XML output is equivalent but not byte-identical to the lxml output: empty elements are
+  written as `<tag />` instead of `<tag/>`, `xml(method="bytes")` declares `utf-8`
+  instead of `ASCII`, and carriage returns in text are written raw instead of as `&#13;`.
+- The scripts `filter_xcal.py` and `wiki2schedule.py` in the repository root import `lxml`
+  directly and will not run.
 
 ## Quick Start
 
@@ -188,21 +247,6 @@ conference = WebcalConference(url="https://example.com/events.ics")
 schedule = conference.schedule(template_schedule)
 ```
 
-
-## Supported Formats
-
-### Input Formats
-
-- **JSON**: schedule.json format
-- **iCal**: RFC 5545 iCalendar format
-- **Pretalx API**: Direct API integration
-- **CSV**: Custom CSV formats (see examples in [parent folder](https://github.com/voc/schedule/blob/master/csv2schedule_deu.py))
-
-### Output Formats
-
-- **JSON**: C3VOC schedule.json
-- **XML**: CCC / Frab schedule XML aka [vnd.c3voc.schedule+xml](https://www.iana.org/assignments/media-types/application/vnd.c3voc.schedule+xml)
-- **iCal**: RFC 5545 format (TODO?)
 
 
 ## Configuration
