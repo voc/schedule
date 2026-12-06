@@ -1,6 +1,6 @@
 # 0002. Event title, subtitle and abstract are plain text
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-06 (records an earlier decision)
 - Issue: https://github.com/voc/schedule/issues/177
 
