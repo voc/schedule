@@ -11,8 +11,13 @@ they mean. Implementers have read them differently: the examples use the start o
 end of the last session, while the pretalx exporter writes the day boundaries.
 
 The hub defines its conference start and end as the "point in time this conference starts
-(opening)" and "… ends (closing)", and exports them as they are. schedule.json v1 allowed a `date`
-or a `date-time` (written as `$oneOf`, which is not a JSON Schema keyword, so any string passes).
+(opening)" and "… ends (closing)", and exports them as they are (in UTC, while event times use
+the conference time zone). Its conference schedule export leaves out events outside this span,
+except official events within the first and last conference day; per-assembly schedules
+include them.
+
+schedule.json v1 allowed a `date` or a `date-time` (written as `$oneOf`, which is not a JSON
+Schema keyword, so any string passes).
 Some producers, e.g. pretalx, only store the conference dates, not times.
 
 ## Decision
