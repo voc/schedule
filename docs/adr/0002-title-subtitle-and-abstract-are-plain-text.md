@@ -1,7 +1,7 @@
 # 0002. Event title, subtitle and abstract are plain text
 
 - Status: Accepted
-- Date: 2026-12-06 (records an earlier decision)
+- Date: ~2020-12-24 (recorded 2026-12-06)
 - Issue: https://github.com/voc/schedule/issues/177
 
 ## Context
