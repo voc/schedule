@@ -39,5 +39,7 @@ Some producers, e.g. pretalx, only store the conference dates, not times.
 - Consumers must not assume that every event lies between `conference.start` and `conference.end`.
 - schedule2 does not accept date-only values, unlike schedule.json v1. Converters from v1 have
   to derive a datetime from the events.
-- `"format": "date-time"` already requires the offset (RFC 3339), but not every validator
-  checks formats. Enforcing it with a `pattern` is a separate decision.
+- `"format": "date-time"` already requires the offset (RFC 3339), but checking `format` is
+  optional, and e.g. Python `jsonschema` skips it unless `rfc3339-validator` is installed.
+  All schedule2 datetimes therefore use a shared `DateTime` definition whose `pattern` requires
+  seconds and an offset or `Z`.
