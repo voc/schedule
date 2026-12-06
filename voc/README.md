@@ -104,9 +104,10 @@ schedule.add_rooms([
     {"name": "Workshop Room", "guid": "5564FBA9-DBB5-4B6B-A0F0-CCF6C9F1EBD7"}
 ])
 
-# Add an classic event
+# Add a classic event
 event = Event({
-    "id": "event-1",
+    "guid": "8F2C9D1E-4A3B-4E5F-9C7D-1B2A3C4D5E6F",
+    "id": 1001,
     "title": "Opening Keynote",
     "abstract": "Welcome to the conference",
     "date": "2024-12-25T10:00:00+01:00",
@@ -120,19 +121,18 @@ event = Event({
 schedule.add_event(event)
 
 # Add a modern event
-workshoproom = Room.from_dict(schedule.room(name="Workshop Room"))
+workshop1 = Room.from_dict(schedule.room(name="Workshop Room"))
 schedule.add_event(Event(
     guid="2B5A7E0C-3F4D-4C1E-9A8B-6D2F1E0C9B7A",
     title="Soldering Workshop",
     abstract="Learn to solder your first badge",
     start=datetime.fromisoformat("2024-12-25T14:00:00+01:00"),
     end=datetime.fromisoformat("2024-12-25T16:00:00+01:00"),
-    room=workshoproom,
+    room=workshop1,
     track="Hardware",
     type="workshop",
     language="en",
     persons=[{"name": "John Doe"}],
-    data={}
 ))
 
 
@@ -155,7 +155,6 @@ conference = PretalxConference(
 schedule = conference.schedule()
 
 # Modify / Filter / etc
-…
 
 # Export to different formats
 schedule.export('schedule.json')
@@ -174,13 +173,14 @@ schedule = Schedule.from_url("https://example.com/schedule.json")
 schedule = Schedule.from_file("schedule.json")
 
 # Filter events by track
-track_events = schedule.events(filter=lambda e: e.get('track') == 'Security')
+track_events = [e for e in schedule.events() if e['track'] == 'Security']
 
-# Get all rooms
+# Get all room names
 rooms = schedule.rooms()
 
 # Get events for a specific day
-day_1_events = schedule.day(1).events()
+day = schedule.day(1)
+day_1_events = [e for e in schedule.events() if day.start <= e.start < day.end]
 ```
 
 
@@ -199,8 +199,7 @@ The main schedule container that holds conference metadata, days, rooms, and eve
 - `Schedule.from_template(...)` - Create from template
 - `add_event(event)` - Add an event to the schedule
 - `add_rooms(rooms)` - Add rooms to the schedule
-- `export(filename)` - Export to file
-- `validate()` - Validate against XML schema
+- `export(filename)` - Export to `.json`, `.xml`, or both when given a prefix; XML is validated if possible
 
 
 #### Event
@@ -237,6 +236,8 @@ Represents a conference room / lecture hall / etc.
 Integration with pretalx conference management system.
 
 ```python
+from voc import PretalxConference
+
 conference = PretalxConference(
     url="https://pretalx.example.com/event/",
     data={"name": "Conference Name"}
@@ -249,6 +250,8 @@ schedule = conference.schedule()
 Base class for generic conference data sources.
 
 ```python
+from voc import GenericConference
+
 conference = GenericConference(
     url="https://example.com/schedule.json",
     data={"name": "Conference Name"}
@@ -262,7 +265,8 @@ Import from iCal/webcal sources.
 ```python
 from voc import WebcalConference
 
-conference = WebcalConference(url="https://example.com/events.ics")
+conference = WebcalConference(url="https://example.com/events.ics", data={"name": "Calendar"})
+# events are added to a copy of an existing schedule, e.g. one created via Schedule.from_template(...)
 schedule = conference.schedule(template_schedule)
 ```
 
@@ -278,16 +282,12 @@ schedule = conference.schedule(template_schedule)
 
 ### Validation
 
-The library includes built-in validation against the schedule XML schema:
+`schedule.export('schedule.xml')` validates the written file against the schedule XML schema
+(`validator/xsd/schedule.xml.xsd`) using `xmllint`. Validation errors are printed, not raised.
+It is skipped when `xmllint` is not installed or the XSD is not available, e.g. when the
+library was installed from PyPI instead of a source checkout.
 
-```python
-# Validate a schedule
-try:
-    schedule.validate()
-    print("Schedule is valid")
-except ScheduleException as e:
-    print(f"Validation error: {e}")
-```
+To validate JSON files, see [validator/json](https://github.com/voc/schedule/tree/master/validator/json).
 
 ## Examples
 
