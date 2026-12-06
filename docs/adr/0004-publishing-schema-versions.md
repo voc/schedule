@@ -51,13 +51,21 @@ can contain something an older consumer does not expect. For example:
 
 - removing or renaming a field, or changing its type or meaning;
 - making a required field optional, or allowing `null` where it was not allowed before;
-- widening a pattern, format or enum: new enum values, new date formats, longer language tags.
+- widening a pattern, format or enum in a way older consumers cannot handle: new enum values,
+  new date formats.
 
 Usually not breaking for consumers:
 
-- adding an optional field, as long as consumers ignore fields they do not know (see open questions);
+- adding an optional field: consumers must ignore fields they do not know;
 - tightening a rule (a new required field, a narrower pattern), which affects producers only;
-- clarifying descriptions without changing what is valid.
+- clarifying descriptions without changing what is valid;
+- widening a value space that keeps every previously valid value, such as the BCP47 language
+  tags in `beta-2`, which still accept the ISO 639-1 codes of `beta-1`.
+
+### Support window
+
+Consumers must ignore fields they do not know. The Congress infrastructure supports at least the
+last two versions at any time, so producers have one version of overlap to migrate.
 
 ### Release workflow
 
@@ -94,15 +102,13 @@ On every push to a channel branch (`schedule2-beta`, `schedule2-gamma`, …, lat
 - Whether `schedule2-beta` is merged from `schedule2` or from `develop`, and whether release
   commits are merged back.
 - The version format for the stable channel.
-- Whether consumers must ignore unknown fields. If not, even adding an optional field breaks
-  them, and every new field needs a new channel.
 - Whether tightening rules, which only breaks producers, is allowed within a channel.
 - How breaking changes are spotted during review: a pull request checklist or label, or an automated
   diff of the schema against the channel's previous version.
-- How long older channels are maintained, and which channel the unversioned URL serves while
-  several are active.
-- Which of the changes made since `beta-1` break consumers (e.g. BCP47 language tags, and
-  date-only `conference.start`/`end` if adopted), and so belong in `gamma-1` instead of `beta-2`.
+- Whether "the last two versions" means versions or channels, and which channel the unversioned
+  URL serves while several are active.
+- Whether date-only `conference.start`/`end` (a new format for an existing field) counts as
+  breaking, and so belongs in `gamma-1` instead of `beta-2`.
 
 ## Consequences
 
