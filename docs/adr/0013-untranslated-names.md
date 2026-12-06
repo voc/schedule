@@ -15,13 +15,10 @@ exporter can only export the default language.
 Event titles and track names are not translated, by design, just like the names of people. They work
 as names: the same title appears in the schedule, on screens, in recordings and on media.ccc.de.
 
-Break titles and possibly room names are different, because they are generic labels
-("Lunch", "Saal 1") rather than names. They may become translatable later.
-
-## Open questions
-
-- Should break titles and room names become `LocalizableString` in a later version? Under ADR 0004 this
-  widens their type and may need a new channel.
+Break titles and room names are different, because they are generic labels ("Lunch", "Saal 1")
+rather than names. They are to become translatable (`LocalizableString`) in a future release. That
+widens their type, so under ADR 0004 it belongs in a new channel; tracked in
+https://github.com/voc/schedule/issues/189.
 
 ## Consequences
 

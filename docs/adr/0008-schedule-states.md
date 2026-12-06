@@ -22,7 +22,6 @@ conference is still `PUBLISHED`.
 
 ## Open questions
 
-- The meaning of `PUBLISHED` above is inferred from the other two states; please confirm.
 - Does the hub or C3VOC tooling rely on any state when deciding what to import?
 
 ## Consequences

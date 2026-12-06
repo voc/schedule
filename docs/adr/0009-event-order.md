@@ -11,13 +11,13 @@ does not say so. Implementers asked whether this is binding.
 
 ## Decision
 
-The order of `schedule.events` is required. Producers sort events by start time, and events with the
-same start time by the order of their room in `conference.rooms`.
+The order of `schedule.events` is required. Producers sort events by start time. Events with the
+same start time are sorted by the order of their room in `conference.rooms`; events without a room
+(e.g. `MetaEvent`s for all rooms, or events with only a `location`) come first within their time slot.
 
 ## Open questions
 
-- Is this the sort key (start time, then room order)? Where do events without a room go, e.g.
-  `MetaEvent`s for all rooms, events with only a `location`, or unscheduled events in a `DRAFT` schedule?
+- Where do unscheduled events (no start time, e.g. in a `DRAFT` schedule) go?
 - JSON Schema cannot check the order. Should the rule tests or a separate checker verify it?
 
 ## Consequences
