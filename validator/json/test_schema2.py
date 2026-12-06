@@ -263,3 +263,25 @@ def test_datetime_with_offset_is_valid(published, field, value):
 def test_datetime_without_offset_is_rejected(published, field, value):
     field(published)['start'] = value
     assert_invalid(published, 'does not match')
+
+
+# --- conference.acronym -----------------------------------------------------------
+
+@pytest.mark.parametrize('value', ['39c3', 'rc3', 'democon2026', 'democon2026-workshops', '38c3-haecksen'])
+def test_acronym_is_valid(published, value):
+    published['schedule']['conference']['acronym'] = value
+    assert_valid(published)
+
+
+@pytest.mark.parametrize('value', [
+    'democon-2026',                # year after a hyphen
+    'democon-2026-workshops',      # year after a hyphen
+    'democon2026-workshops-day1',  # more than one suffix
+    'Democon2026',                 # uppercase
+    'demo.con',                    # dot
+    '-rc3',                        # leading hyphen
+    'ab',                          # too short
+])
+def test_acronym_is_rejected(published, value):
+    published['schedule']['conference']['acronym'] = value
+    assert_invalid(published, 'does not match')

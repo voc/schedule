@@ -111,9 +111,10 @@
       "additionalProperties": false,
       "properties": {
         "acronym": {
+          "description": "Short name of the conference, used e.g. in C3VOC and media.ccc.de file names: lowercase letters, digits and underscores, at least 3 characters. A year is part of the acronym without a hyphen (`democon2026`, not `democon-2026`). A sub-conference may add one suffix after a hyphen that starts with a letter (`democon2026-workshops`).",
           "type": "string",
-          "examples": ["40c3", "rc3"],
-          "pattern": "^[a-z0-9_-][a-z0-9_]{2,}(-2[0-9]{3}-[a-z]+)?$"
+          "examples": ["40c3", "rc3", "democon2026", "democon2026-workshops"],
+          "pattern": "^[a-z0-9][a-z0-9_]{2,}(-[a-z][a-z0-9_]*)?$"
         },
         "title": {
           "type": "string"
