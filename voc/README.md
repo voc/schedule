@@ -84,16 +84,18 @@ pip install --no-deps .
 ### Basic Schedule Creation
 
 ```python
+from datetime import datetime
 from voc import Schedule, Event, Room
 
 # Create a new schedule
 schedule = Schedule.from_template(
-    name="My Conference 2024",
-    conference_title="My Conference",
-    conference_acronym="mc24",
-    start_day=25,
+    title="My Conference",
+    acronym="mc24",
+    year=2024,
+    month=12,
+    day=25,
     days_count=3,
-    timezone="Europe/Berlin"
+    tz="Europe/Berlin"
 )
 
 # Add rooms, generate your own global unique ids e.g. via `uuidgen`
@@ -102,7 +104,7 @@ schedule.add_rooms([
     {"name": "Workshop Room", "guid": "5564FBA9-DBB5-4B6B-A0F0-CCF6C9F1EBD7"}
 ])
 
-# Add an event
+# Add an classic event
 event = Event({
     "id": "event-1",
     "title": "Opening Keynote",
@@ -113,9 +115,26 @@ event = Event({
     "track": "Keynotes",
     "type": "lecture",
     "language": "en",
-    "persons": [{"public_name": "Jane Doe"}]
+    "persons": [{"name": "Jane Doe"}]
 })
 schedule.add_event(event)
+
+# Add a modern event
+workshoproom = Room.from_dict(schedule.room(name="Workshop Room"))
+schedule.add_event(Event(
+    guid="2B5A7E0C-3F4D-4C1E-9A8B-6D2F1E0C9B7A",
+    title="Soldering Workshop",
+    abstract="Learn to solder your first badge",
+    start=datetime.fromisoformat("2024-12-25T14:00:00+01:00"),
+    end=datetime.fromisoformat("2024-12-25T16:00:00+01:00"),
+    room=workshoproom,
+    track="Hardware",
+    type="workshop",
+    language="en",
+    persons=[{"name": "John Doe"}],
+    data={}
+))
+
 
 # Export to JSON
 schedule.export('schedule.json')
