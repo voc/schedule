@@ -29,6 +29,10 @@ Publishing `schema2.json` is a manual process today:
 
 ## Decision
 
+This process covers only the schedule2 schema (`validator/json/schema2.json`). The schedule.json
+v1 schema (`validator/json/schema.json`) and the schedule.xml XSD (`validator/xsd/`) are not
+versioned this way (yet); they keep being published from the development head as before.
+
 Merging a pull request into a release branch publishes a schema version. A GitHub Actions
 workflow does the rest, so nobody edits version strings, tags or the web server by hand.
 
@@ -106,8 +110,6 @@ On every push to a channel branch (`schedule2-beta`, `schedule2-gamma`, …, lat
   proxy).
 - Whether the IANA registration's pointer to earlier versions (`blob/master/...`, which GitHub
   redirects to `develop`, i.e. work in progress) should point to the tags or releases once they exist.
-- Whether the schedule.xml XSD follows the same process. `https://c3voc.de/schedule/schema.xsd`
-  currently redirects to the development head on GitHub instead of a released file.
 - Whether `schedule2-beta` is merged from `schedule2` or from `develop`, and whether release
   commits are merged back.
 - The version format for the stable channel.
