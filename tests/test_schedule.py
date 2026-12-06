@@ -54,3 +54,13 @@ def test_xsd_path_does_not_depend_on_calling_script():
     repo = Path(voc.schedule.__file__).resolve().parent.parent
     assert Path(voc.schedule.xsd_file) == repo / 'validator' / 'xsd' / 'schedule.xml.xsd'
     assert Path(voc.schedule.xsd_file).exists()
+
+
+def test_exported_xml_of_loaded_schedule_has_one_generator(tmp_path):
+    schedule = make_schedule()
+    schedule.add_rooms([dict(r) for r in ROOMS])
+    schedule.export(str(tmp_path / 'schedule.json'))
+
+    loaded = Schedule.from_file(tmp_path / 'schedule.json')
+    assert loaded.xml().count('<generator') == 1
+    assert loaded.json()['schedule']['generator'] == loaded.generator

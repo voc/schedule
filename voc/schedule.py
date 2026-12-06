@@ -114,6 +114,8 @@ class Schedule(dict):
 
         if json:
             dict.__init__(self, json["schedule"])
+            # keep generator of a loaded schedule separate, otherwise xml() emits it twice
+            self.generator = self.pop("generator", None)
         elif conference:
             dict.__init__(self, {
                 "version": version,
@@ -277,7 +279,9 @@ class Schedule(dict):
         schedule = copy.deepcopy(self)
         if name:
             schedule["conference"]["title"] += f" - {name}"
-        return Schedule(json={"schedule": schedule})
+        result = Schedule(json={"schedule": schedule})
+        result.generator = self.generator
+        return result
 
     def version(self):
         return self["version"]
