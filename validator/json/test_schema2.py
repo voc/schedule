@@ -233,3 +233,32 @@ def test_duration_with_withdrawn_state_is_valid(draft):
 def test_duration_must_be_iso8601(draft):
     draft['schedule']['events'][0]['duration'] = '00:40'
     assert_invalid(draft, 'does not match')
+
+
+# --- date-time values -----------------------------------------------------------
+
+DATETIME_FIELDS = [
+    ('conference', lambda d: d['schedule']['conference']),
+    ('day', lambda d: d['schedule']['conference']['days'][0]),
+    ('event', lambda d: d['schedule']['events'][0]),
+]
+
+
+@pytest.mark.parametrize('value', ['2025-12-27T10:30:00+01:00', '2025-12-27T09:30:00Z', '2025-12-27T10:30:00.250-05:00'])
+@pytest.mark.parametrize('field', [f[1] for f in DATETIME_FIELDS], ids=[f[0] for f in DATETIME_FIELDS])
+def test_datetime_with_offset_is_valid(published, field, value):
+    field(published)['start'] = value
+    assert_valid(published)
+
+
+@pytest.mark.parametrize('value', [
+    '2025-12-27T10:30:00',        # no offset
+    '2025-12-27',                 # date only
+    '2025-12-27T10:30+01:00',     # no seconds
+    '2025-12-27 10:30:00+01:00',  # space instead of T
+    '2025-12-27T10:30:00+0100',   # offset without colon
+])
+@pytest.mark.parametrize('field', [f[1] for f in DATETIME_FIELDS], ids=[f[0] for f in DATETIME_FIELDS])
+def test_datetime_without_offset_is_rejected(published, field, value):
+    field(published)['start'] = value
+    assert_invalid(published, 'does not match')
