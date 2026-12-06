@@ -23,3 +23,25 @@ def test_add_rooms_with_location_context():
     schedule.add_rooms([dict(r) for r in ROOMS], {'location': 'Hamburg'})
 
     assert [r['location'] for r in schedule.rooms(mode='dicts')] == ['Hamburg', 'Hamburg']
+
+
+def test_add_event_to_schedule_loaded_from_json(tmp_path):
+    from datetime import datetime
+    from voc import Event, Room
+    from voc.schedule import ScheduleDay
+
+    schedule = make_schedule()
+    schedule.add_rooms([dict(r) for r in ROOMS])
+    schedule.export(str(tmp_path / 'schedule.json'))
+
+    loaded = Schedule.from_file(tmp_path / 'schedule.json')
+    assert all(isinstance(day, ScheduleDay) for day in loaded.days())
+
+    loaded.add_event(Event(
+        guid='44444444-0000-4000-8000-444444444444',
+        title='Late addition',
+        start=datetime.fromisoformat('2024-12-26T12:00:00+01:00'),
+        end=datetime.fromisoformat('2024-12-26T13:00:00+01:00'),
+        room=Room.from_dict(loaded.room(name='Main Hall')),
+    ))
+    assert [e['title'] for e in loaded.events()] == ['Late addition']
