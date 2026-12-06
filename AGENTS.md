@@ -67,6 +67,10 @@ One script per conference/event (`schedule_39C3.py`, `schedule_camp2023.py`, `sc
 - `xsd/` — `schedule.xml.xsd` (full) and `schedule-without-person.xml.xsd` (variant), validated via `validate_schedule_xml.sh`.
 - `web_validator/` — small standalone Sinatra (Ruby) web app (`webapp.rb`, `config.ru`, `Gemfile`) for validating schedule.xml online; unrelated to the Python tooling.
 
+### `docs/adr/` — Architecture Decision Records
+
+Decisions about the schedule formats (especially schema2 semantics) and tooling are recorded here; see `docs/adr/README.md` for the process and index. Changes to schema semantics should come with an ADR.
+
 
 ## LLM Usage Policy
 

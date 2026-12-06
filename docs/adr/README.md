@@ -1,0 +1,19 @@
+# Architecture Decision Records
+
+This folder records decisions about the schedule formats (mainly `validator/json/schema2.json`)
+and the tooling in this repository: what was decided, why, and what follows from it.
+They are meant for implementers of producers and consumers (pretalx, hub, frab, …) as much as for maintainers.
+
+## Process
+
+1. Copy [`template.md`](template.md) to `NNNN-short-title.md`, using the next free number.
+2. Start with status `Proposed` and open a pull request; discussion happens there or in the linked issue.
+3. Once agreed, set the status to `Accepted` and merge.
+4. Accepted ADRs are not rewritten. If a decision changes, write a new ADR and mark the old one
+   `Superseded by NNNN`.
+
+## Index
+
+| ADR | Title | Status |
+|-----|-------|--------|
+| [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
