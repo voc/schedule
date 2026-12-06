@@ -1,6 +1,6 @@
 # 0001. Record architecture decisions
 
-- Status: Accepted
+- Status: Proposed
 - Date: 2026-12-06
 - Issue: https://github.com/voc/schedule/issues/177
 
