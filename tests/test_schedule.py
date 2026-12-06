@@ -45,3 +45,12 @@ def test_add_event_to_schedule_loaded_from_json(tmp_path):
         room=Room.from_dict(loaded.room(name='Main Hall')),
     ))
     assert [e['title'] for e in loaded.events()] == ['Late addition']
+
+
+def test_xsd_path_does_not_depend_on_calling_script():
+    from pathlib import Path
+    import voc.schedule
+
+    repo = Path(voc.schedule.__file__).resolve().parent.parent
+    assert Path(voc.schedule.xsd_file) == repo / 'validator' / 'xsd' / 'schedule.xml.xsd'
+    assert Path(voc.schedule.xsd_file).exists()

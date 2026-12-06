@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 from dataclasses import dataclass
-import sys
 import os
+import shutil
 import re
 import json
 import copy
@@ -37,9 +37,12 @@ except ImportError:
 
 log = Logger(__name__)
 
-# validator = f"{sys.path[0]}/validator/xsd/validate_schedule_xml.sh"
-validator = f"xmllint --noout --schema {sys.path[0]}/validator/xsd/schedule.xml.xsd"
-# validator = f"xmllint --noout --schema {sys.path[0]}/validator/xsd/schedule-without-person.xml.xsd"
+# resolve the XSD relative to this module, not to the calling script (sys.path[0]);
+# it only exists in a source checkout, the PyPI package does not ship validator/
+xsd_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "validator", "xsd")
+xsd_file = os.path.join(xsd_dir, "schedule.xml.xsd")
+# xsd_file = os.path.join(xsd_dir, "schedule-without-person.xml.xsd")
+validator = f"xmllint --noout --schema {xsd_file}"
 validator_filter = ""
 
 
@@ -931,6 +934,9 @@ class Schedule(dict):
 
             # TODO use python XML validator instead of shell call
             # validate xml
+            if not os.path.exists(xsd_file) or not shutil.which("xmllint"):
+                log.info(f"  skipping XML validation, needs xmllint and {xsd_file}")
+                return
             result = os.system(
                 f'/bin/bash -c "{validator} {target_xml} 2>&1 {validator_filter}; exit \\${{PIPESTATUS[0]}}"'
             )
