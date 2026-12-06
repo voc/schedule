@@ -42,4 +42,4 @@ Some producers, e.g. pretalx, only store the conference dates, not times.
 - `"format": "date-time"` already requires the offset (RFC 3339), but checking `format` is
   optional, and e.g. Python `jsonschema` skips it unless `rfc3339-validator` is installed.
   All schedule2 datetimes therefore use a shared `DateTime` definition whose `pattern` requires
-  seconds and an offset or `Z`.
+  seconds and an offset or `Z`, and does not allow fractions of a second for now.

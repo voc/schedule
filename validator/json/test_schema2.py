@@ -244,7 +244,7 @@ DATETIME_FIELDS = [
 ]
 
 
-@pytest.mark.parametrize('value', ['2025-12-27T10:30:00+01:00', '2025-12-27T09:30:00Z', '2025-12-27T10:30:00.250-05:00'])
+@pytest.mark.parametrize('value', ['2025-12-27T10:30:00+01:00', '2025-12-27T09:30:00Z', '2025-12-27T10:30:00-05:00'])
 @pytest.mark.parametrize('field', [f[1] for f in DATETIME_FIELDS], ids=[f[0] for f in DATETIME_FIELDS])
 def test_datetime_with_offset_is_valid(published, field, value):
     field(published)['start'] = value
@@ -257,6 +257,7 @@ def test_datetime_with_offset_is_valid(published, field, value):
     '2025-12-27T10:30+01:00',     # no seconds
     '2025-12-27 10:30:00+01:00',  # space instead of T
     '2025-12-27T10:30:00+0100',   # offset without colon
+    '2025-12-27T10:30:00.250Z',   # fractions of a second
 ])
 @pytest.mark.parametrize('field', [f[1] for f in DATETIME_FIELDS], ids=[f[0] for f in DATETIME_FIELDS])
 def test_datetime_without_offset_is_rejected(published, field, value):
