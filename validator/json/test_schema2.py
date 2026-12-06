@@ -30,7 +30,7 @@ def retrieve(uri):
 
 
 REGISTRY = Registry(retrieve=retrieve)
-VALIDATOR = jsonschema.Draft7Validator(SCHEMA, registry=REGISTRY, format_checker=jsonschema.Draft7Validator.FORMAT_CHECKER)
+VALIDATOR = jsonschema.Draft202012Validator(SCHEMA, registry=REGISTRY, format_checker=jsonschema.Draft202012Validator.FORMAT_CHECKER)
 
 
 def load(name):
@@ -67,8 +67,8 @@ def assert_invalid(doc, expected):
     assert any(expected in m for m in msgs), f'{expected!r} not in:\n' + '\n'.join(m[:200] for m in msgs)
 
 
-def test_schema_is_valid_draft7():
-    jsonschema.Draft7Validator.check_schema(SCHEMA)
+def test_schema_is_valid_draft2020_12():
+    jsonschema.Draft202012Validator.check_schema(SCHEMA)
 
 
 @pytest.mark.parametrize('name', sorted(p.name for p in (HERE / 'examples').glob('*-schedule2.json')))
@@ -131,7 +131,7 @@ def test_room_rule_does_not_depend_on_event_level_check(published):
     rule.pop('if', None)
     rule.pop('then', None)
     del published['schedule']['events'][0]['room']
-    errors = jsonschema.Draft7Validator(schema, registry=REGISTRY).iter_errors(published)
+    errors = jsonschema.Draft202012Validator(schema, registry=REGISTRY).iter_errors(published)
 
     def walk(errs):
         for e in errs:
@@ -155,6 +155,12 @@ def test_draft_event_may_omit_links(draft):
 def test_published_participant_requires_guid(published):
     del published['schedule']['events'][0]['participants'][0]['guid']
     assert_invalid(published, "'guid' is a required property")
+
+
+def test_guid_must_be_uuid(published):
+    """The uuid format is only defined from draft 2019-09 on, so this also guards the draft version."""
+    published['schedule']['events'][0]['guid'] = 'not-a-uuid'
+    assert_invalid(published, "is not a 'uuid'")
 
 
 def test_draft_participant_may_omit_guid(draft):
