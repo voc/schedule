@@ -30,6 +30,9 @@ Already decided:
 
 - `generator` explicitly allows additional fields (`additionalProperties: true`), so producers
   can describe themselves in more detail (e.g. plugin name and version).
+- `Event`, `EventParticipant` and `Person` get an optional `meta` object
+  (`"type": "object", "additionalProperties": true`), like the existing `Conference.meta`.
+  `Event` and `Person` themselves stay closed.
 
 Still open: how other objects get extended. Options:
 
