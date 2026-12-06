@@ -215,6 +215,12 @@ def get_version():
     except Exception:
         # not a git checkout (e.g. installed from PyPI) or GitPython missing
         pass
+    if VERSION is None:
+        try:
+            from importlib.metadata import version
+            VERSION = version("c3voc-schedule-tools")
+        except Exception:
+            pass
     return VERSION
 
 
@@ -222,10 +228,11 @@ def generator_info():
     # __main__ has no __file__ in the REPL, `python -c` or Jupyter
     module = path.splitext(path.basename(getattr(__main__, '__file__', 'interactive')))[0] \
         .replace('schedule_', '')
-    return ({
-        "name": "voc/schedule/" + module,
-        "version": get_version()
-    })
+    info = {"name": "voc/schedule/" + module}
+    # version is optional in the schema, and lxml rejects None attribute values
+    if version := get_version():
+        info["version"] = version
+    return info
 
 
 def parse_html_formatted_links(td: Tag) -> Dict[str, str]:
