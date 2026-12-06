@@ -79,6 +79,7 @@ Assisted-by: LLM
 ```
 
 - Use the generic `LLM` value — don't name the specific product/vendor. The point is disclosure to reviewers, not advertising a tool.
+- `Assisted-by: LLM` is the only disclosure. Don't add `Co-Authored-By` (or similar) trailers, session links or other lines naming the LLM, its product or vendor — an LLM is not a co-author. AI coding agents must drop such attribution lines even if their tool adds them by default.
 - Trivial LLM use (autocomplete, one-line suggestions, creating commit messages from staged changes, boilerplate you'd have typed anyway) doesn't need a trailer. 
 - You're still fully responsible for the code you commit. Review, understand, and test it before committing it under your name, regardless of how it was produced.
 
