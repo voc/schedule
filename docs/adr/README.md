@@ -20,3 +20,4 @@ They are meant for implementers of producers and consumers (pretalx, hub, frab, 
 | [0002](0002-title-subtitle-and-abstract-are-plain-text.md) | Event title, subtitle and abstract are plain text | Accepted |
 | [0003](0003-markup-in-descriptions.md) | Markup in descriptions | Proposed |
 | [0004](0004-publishing-schema-versions.md) | Publishing schema versions | Proposed |
+| [0005](0005-extensibility.md) | Extensibility of schedule2 | Proposed |
