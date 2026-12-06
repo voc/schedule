@@ -22,7 +22,7 @@ class Schedule(EventSourceInterface):
 T = TypeVar("T")
 
 class Event[T = dict[str, Any]](Mapping):
-    def __init__(self, data: dict[str, Any] = dict(), start: datetime|None = None, origin: EventSourceInterface|None = None, *,
+    def __init__(self, data: dict[str, Any]|None = None, start: datetime|None = None, origin: EventSourceInterface|None = None, *,
                  guid: str|None = None, 
                  end: datetime|None = None, 
                  room: 'Room|None' = None, # noqa F821
@@ -32,6 +32,9 @@ class Event[T = dict[str, Any]](Mapping):
         '''
         Initialize Event from data dict or parameters. Should Backwards compatible, therefore data, start and origin are the .
         '''
+
+        if data is None:
+            data = {}
 
         self._event: T = {}
         self.start: datetime
