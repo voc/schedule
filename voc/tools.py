@@ -207,10 +207,13 @@ def get_version():
     global VERSION
     try:
         if VERSION is None:
+            # lazy import: GitPython is only needed for version info
+            from git import Repo
             repo = Repo(path=__file__, search_parent_directories=True)
             sha = repo.head.object.hexsha
             VERSION = repo.git.rev_parse(sha, short=5)
-    except ValueError:
+    except Exception:
+        # not a git checkout (e.g. installed from PyPI) or GitPython missing
         pass
     return VERSION
 
