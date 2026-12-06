@@ -16,8 +16,12 @@ from urllib.parse import urlparse
 # if lxml is available, try to use it, otherwise fall back to the built in xml parser
 try:
     from lxml import etree as ET
+    HAS_LXML = True
 except ImportError:
     import xml.etree.ElementTree as ET
+    HAS_LXML = False
+    # emit xsi: instead of ns0: prefix, like lxml does
+    ET.register_namespace("xsi", "http://www.w3.org/2001/XMLSchema-instance")
 
 try:
     import voc.tools as tools
@@ -368,7 +372,7 @@ class Schedule(dict):
                 # we know this room already, so return early
                 return
 
-            if 'location' in context:
+            if context and 'location' in context:
                 room['location'] = context['location']
 
             self.conference("rooms").append(room)
@@ -837,7 +841,15 @@ class Schedule(dict):
 
         if method == 'xml' or method == 'etree':
             return root_node
-        elif method == 'bytes':
+
+        if not HAS_LXML:
+            # stdlib ElementTree has no pretty_print/doctype options
+            ET.indent(root_node)
+            if method == 'bytes':
+                return ET.tostring(root_node, encoding="utf-8", xml_declaration=True) + b"\n"
+            return '<?xml version="1.0"?>\n' + ET.tostring(root_node, encoding="unicode") + "\n"
+
+        if method == 'bytes':
             return ET.tostring(root_node, pretty_print=True, xml_declaration=True)
 
         return ET.tostring(root_node, pretty_print=True, encoding="unicode", doctype='<?xml version="1.0"?>')
