@@ -62,10 +62,14 @@ One script per conference/event (`schedule_39C3.py`, `schedule_camp2023.py`, `sc
 
 ### `validator/` — schema definitions, no Python
 
-- `json/schema.json` — schedule v1 JSON Schema. `json/schema2.json` — schedule v2 (in-progress rewrite, draft-06, currently at `"version": "alpha-4"`; this branch (`schedule2`) is actively iterating on it — see recent commits for field additions like `sameAs`/`partOf` URIs, ATPROTO link relation, track `name`/`slug` requirements). Examples live in `json/examples/`.
+- `json/schema.json` — schedule v1 JSON Schema. `json/schema2.json` — schedule v2 (in development, JSON Schema draft 2020-12; its `version` field names the schema version, e.g. `beta-2_wip`; the `schedule2` branch is actively iterating on it — see recent commits for field additions like `sameAs`/`partOf` URIs, ATPROTO link relation, track `name`/`slug` requirements). Examples live in `json/examples/`.
 - `submission-json/` — separate schema for pretalx/frab submission export (`submission.json`/`person.json`), independent of the schedule schema.
 - `xsd/` — `schedule.xml.xsd` (full) and `schedule-without-person.xml.xsd` (variant), validated via `validate_schedule_xml.sh`.
 - `web_validator/` — small standalone Sinatra (Ruby) web app (`webapp.rb`, `config.ru`, `Gemfile`) for validating schedule.xml online; unrelated to the Python tooling.
+
+### `docs/adr/` — Architecture Decision Records
+
+Decisions about the schedule formats (especially schema2 semantics) and tooling are recorded here; see `docs/adr/README.md` for the process and index. Changes to schema semantics should come with an ADR.
 
 
 ## LLM Usage Policy
@@ -79,6 +83,7 @@ Assisted-by: LLM
 ```
 
 - Use the generic `LLM` value — don't name the specific product/vendor. The point is disclosure to reviewers, not advertising a tool.
+- `Assisted-by: LLM` is the only disclosure. Don't add `Co-Authored-By` (or similar) trailers, session links or other lines naming the LLM, its product or vendor — an LLM is not a co-author. AI coding agents must drop such attribution lines even if their tool adds them by default.
 - Trivial LLM use (autocomplete, one-line suggestions, creating commit messages from staged changes, boilerplate you'd have typed anyway) doesn't need a trailer. 
 - You're still fully responsible for the code you commit. Review, understand, and test it before committing it under your name, regardless of how it was produced.
 

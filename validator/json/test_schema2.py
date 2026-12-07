@@ -30,7 +30,7 @@ def retrieve(uri):
 
 
 REGISTRY = Registry(retrieve=retrieve)
-VALIDATOR = jsonschema.Draft7Validator(SCHEMA, registry=REGISTRY, format_checker=jsonschema.Draft7Validator.FORMAT_CHECKER)
+VALIDATOR = jsonschema.Draft202012Validator(SCHEMA, registry=REGISTRY, format_checker=jsonschema.Draft202012Validator.FORMAT_CHECKER)
 
 
 def load(name):
@@ -67,8 +67,8 @@ def assert_invalid(doc, expected):
     assert any(expected in m for m in msgs), f'{expected!r} not in:\n' + '\n'.join(m[:200] for m in msgs)
 
 
-def test_schema_is_valid_draft7():
-    jsonschema.Draft7Validator.check_schema(SCHEMA)
+def test_schema_is_valid_draft2020_12():
+    jsonschema.Draft202012Validator.check_schema(SCHEMA)
 
 
 @pytest.mark.parametrize('name', sorted(p.name for p in (HERE / 'examples').glob('*-schedule2.json')))
@@ -131,7 +131,7 @@ def test_room_rule_does_not_depend_on_event_level_check(published):
     rule.pop('if', None)
     rule.pop('then', None)
     del published['schedule']['events'][0]['room']
-    errors = jsonschema.Draft7Validator(schema, registry=REGISTRY).iter_errors(published)
+    errors = jsonschema.Draft202012Validator(schema, registry=REGISTRY).iter_errors(published)
 
     def walk(errs):
         for e in errs:
@@ -155,6 +155,12 @@ def test_draft_event_may_omit_links(draft):
 def test_published_participant_requires_guid(published):
     del published['schedule']['events'][0]['participants'][0]['guid']
     assert_invalid(published, "'guid' is a required property")
+
+
+def test_guid_must_be_uuid(published):
+    """The uuid format is only defined from draft 2019-09 on, so this also guards the draft version."""
+    published['schedule']['events'][0]['guid'] = 'not-a-uuid'
+    assert_invalid(published, "is not a 'uuid'")
 
 
 def test_draft_participant_may_omit_guid(draft):
@@ -227,3 +233,32 @@ def test_duration_with_withdrawn_state_is_valid(draft):
 def test_duration_must_be_iso8601(draft):
     draft['schedule']['events'][0]['duration'] = '00:40'
     assert_invalid(draft, 'does not match')
+
+
+# --- date-time values -----------------------------------------------------------
+
+DATETIME_FIELDS = [
+    ('conference', lambda d: d['schedule']['conference']),
+    ('day', lambda d: d['schedule']['conference']['days'][0]),
+    ('event', lambda d: d['schedule']['events'][0]),
+]
+
+
+@pytest.mark.parametrize('value', ['2025-12-27T10:30:00+01:00', '2025-12-27T09:30:00Z', '2025-12-27T10:30:00.250-05:00'])
+@pytest.mark.parametrize('field', [f[1] for f in DATETIME_FIELDS], ids=[f[0] for f in DATETIME_FIELDS])
+def test_datetime_with_offset_is_valid(published, field, value):
+    field(published)['start'] = value
+    assert_valid(published)
+
+
+@pytest.mark.parametrize('value', [
+    '2025-12-27T10:30:00',        # no offset
+    '2025-12-27',                 # date only
+    '2025-12-27T10:30+01:00',     # no seconds
+    '2025-12-27 10:30:00+01:00',  # space instead of T
+    '2025-12-27T10:30:00+0100',   # offset without colon
+])
+@pytest.mark.parametrize('field', [f[1] for f in DATETIME_FIELDS], ids=[f[0] for f in DATETIME_FIELDS])
+def test_datetime_without_offset_is_rejected(published, field, value):
+    field(published)['start'] = value
+    assert_invalid(published, 'does not match')
