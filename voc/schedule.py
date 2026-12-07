@@ -810,6 +810,9 @@ class Schedule(dict):
                         elif k == "do_not_stream":
                             # we dont expose this flag to the schedule.xml, only in schedule.json
                             continue
+                        elif k == "meta" and parent == "event":
+                            # schedule2 meta object has no equivalent in schedule.xml (do_not_record is mapped in Event)
+                            continue
                         elif k == "do_not_record" or k == "recording":
                             k = "recording"
                             # not in schedule.json: license information for an event
