@@ -1,32 +1,64 @@
 # schedule
 
-Mono-Repo with various scripts and a library to generate, convert and validate [schedule files](https://c3voc.de/wiki/schedule) for events which use the [frab conference system][frab-website], [pretalx](https://github.com/pretalx/pretalx), or every other system able to generate schedule.json or CSV files in the correct format.
+Mono-Repo with various scripts and a library to generate, convert and validate [schedule files](https://c3voc.de/wiki/schedule) for events which use the [frab conference system][frab-website], [pretalx](https://github.com/pretalx/pretalx), or every other system able to generate schedule.json or CSV files in the correct format.`
+
+## Schedule formats and validator
+
+The specs for the schedule formats live in [`validator/`](validator/):
+
+| Format                                         | Spec                                                               | Validate with                                                                    |
+| ---------------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| schedule.json v2 (`schedule2`) | [`validator/json/schema2.json`](validator/json/schema2.json)       | `check-jsonschema --schemafile validator/json/schema2.json <file>`               |
+| schedule.json v1                               | [`validator/json/schema.json`](validator/json/schema.json)         | `check-jsonschema --schemafile validator/json/schema.json <file>`                |
+| schedule.xml                                   | [`validator/xsd/schedule.xml.xsd`](validator/xsd/schedule.xml.xsd) | `validator/xsd/validate_schedule_xml.sh <url-or-file>` (needs `xmllint`, `curl`) |
+
+- `validator/xml/examples/` – is it's own repo at https://github.com/frab/schedule.xml
+- `validator/json/examples/` – example files from frab, pretalx, the hub and halfnarp; `validator/json/validate_schedule_json.sh` checks them against both JSON schemas
+- `validator/web_validator/` – small Ruby (Sinatra) web app to validate schedule xml files in the browser, which is deployed at https://c3voc.de/schedulexml/
+
+
+`check-jsonschema` is installed with `pip install check-jsonschema` (or `uvx check-jsonschema …`)
+
+See also the [schedule documentation in the C3VOC wiki](https://c3voc.de/wiki/schedule).
+
+## Repository layout
+
+- `validator/` – specs and validators for schedule files, see below and [`validator/xsd/README.md`](validator/xsd/README.md) for schedule.xml
+- `docs/` – data flow diagrams of past congresses
+- `voc/` – the Python library (published to PyPI as `c3voc-schedule-tools`): schedule model, pretalx/frab/webcal importers, export, c3data and hub sync – see [`voc/README.md`](voc/README.md)
+- `schedule_<event>.py` – per-event scripts (e.g. `schedule_40C3.py`),
+- converters like `csv2schedule_deu.py`, `wiki2schedule.py`, `schedule_json2xml.py
 
 ## Dependencies
 
-### Debian and similar
+XML is typically parsed and rendered with `lxml`, which all install options below include. Without it, the `voc` library falls back to Python's built-in `xml.etree.ElementTree`; some scripts (e.g. `wiki2schedule.py`) still need `lxml`.
 
 <details>
+<summary>Debian and similar (pip)</summary>
+
 ```bash
 sudo apt-get install python python-pip python-lxml libxslt1-dev libxml2-utils
 pip3 install -r requirements.txt
 pip3 install --pre gql[aiohttp]
 ```
+
 </details>
 
-### brew + poetry
-
 <details>
+<summary>brew + poetry</summary>
+
 ```bash
 brew install python3 poetry
 poetry install
 poetry env activate
 ```
+
+If you have problems with `lxml` see https://stackoverflow.com/a/26544099/521791
+
 </details>
 
-If you have problems with `lxml` see https://stackoverflow.com/a/26544099/521791 
-
-### brew + uv
+<details>
+<summary>brew + uv</summary>
 
 ```bash
 brew install python uv
@@ -40,16 +72,35 @@ Install dev dependencies as well:
 uv sync --group dev
 ```
 
-Run scripts with uv without activating the environment:
+You can also scripts with uv without activating the environment:
 
 ```bash
 uv run python schedule_40C3.py
 ```
 
+</details>
+
+<details>
+<summary>nix + uv</summary>
+
+Get Python, uv and `xmllint` (for the validator) into a temporary shell and let uv
+use the Python from nixpkgs instead of downloading its own build (those don't run on NixOS).
+Any Python ≥3.13 works (`python313`, `python314`, …):
+
+```bash
+nix shell nixpkgs#python313 nixpkgs#uv nixpkgs#libxml2
+# or without flakes: nix-shell -p python313 uv libxml2
+
+export UV_PYTHON_PREFERENCE=only-system
+uv sync
+./schedule_40C3.py
+```
+
+</details>
+
 ## Local usage for 40C3
 
 https://c3voc.de/wiki/events:40c3:schedule
-
 
 ```bash
 mkdir 40C3
@@ -57,6 +108,9 @@ mkdir 40C3
 ```
 
 ## History
+
+<details>
+<summary>Notes on previous events</summary>
 
 ### 39C3
 
@@ -98,5 +152,7 @@ see also:
 ### 34C3
 
 see [docs/data_flow_34C3_v0.7.pdf](docs/data_flow_34C3_v0.7.pdf) to get an overview and talk to @saerdnaer aka Andi if you have questions.
+
+</details>
 
 [frab-website]: http://frab.github.io/frab/
