@@ -52,7 +52,7 @@ https://c3voc.de/wiki/events:40c3:schedule
 
 
 ```bash
-mkdir 39c3
+mkdir 40C3
 ./schedule_40C3.py -t create_block_schedule -t create_buildupteardown_schedule
 ```
 
