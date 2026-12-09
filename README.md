@@ -6,19 +6,23 @@ Mono-Repo with various scripts and a library to generate, convert and validate [
 
 ### Debian and similar
 
+<details>
 ```bash
 sudo apt-get install python python-pip python-lxml libxslt1-dev libxml2-utils
 pip3 install -r requirements.txt
 pip3 install --pre gql[aiohttp]
 ```
+</details>
 
 ### brew + poetry
 
+<details>
 ```bash
 brew install python3 poetry
 poetry install
 poetry env activate
 ```
+</details>
 
 If you have problems with `lxml` see https://stackoverflow.com/a/26544099/521791 
 
@@ -39,17 +43,17 @@ uv sync --group dev
 Run scripts with uv without activating the environment:
 
 ```bash
-uv run python schedule_39C3.py
+uv run python schedule_40C3.py
 ```
 
-## Local usage for 39C3
+## Local usage for 40C3
 
-https://c3voc.de/wiki/events:39c3:schedule
+https://c3voc.de/wiki/events:40c3:schedule
 
 
 ```bash
 mkdir 39c3
-python3 schedule_39C3.py
+./schedule_40C3.py -t create_block_schedule -t create_buildupteardown_schedule
 ```
 
 ## History
