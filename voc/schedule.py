@@ -9,7 +9,7 @@ import requests
 import pytz
 import dateutil.parser
 from collections import OrderedDict
-from typing import Callable, Dict, List, Union
+from typing import Callable, Dict, List, Sequence, Union
 from datetime import datetime, timedelta
 from urllib.parse import urlparse
 
@@ -317,7 +317,7 @@ class Schedule(dict):
         else:
             return self.conference('rooms')
 
-    def add_rooms(self, rooms: list[str | dict | Room], context: EventSourceInterface | None = None):
+    def add_rooms(self, rooms: Sequence[str | dict | Room], context: EventSourceInterface | None = None):
         if rooms:
             for x in rooms:
                 self.add_room(x, context)

@@ -1,4 +1,5 @@
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
+from typing import Protocol, runtime_checkable
 
 try:
     from voc.event import Schedule
@@ -6,6 +7,12 @@ try:
 except:
     from event import Schedule
     from tools import gen_uuid, normalise_string
+
+@runtime_checkable
+class Location(Protocol):
+    """Anything with a display name, e.g. locations.mhc.Floor ("B4 OG")."""
+    name: str
+
 
 @dataclass
 class Room:
@@ -15,7 +22,8 @@ class Room:
     stream: str = None
     description: str = None
     capacity: int = None
-    location: str = None
+    area: int | None = None  # m²
+    location: str | Location | None = None  # plain string or a Location object
 
     _parent: Schedule = None
 
@@ -28,6 +36,21 @@ class Room:
 
         return cls(**filteredData)
 
+    def use(self, **changes) -> 'Room':
+        """Copy of this room with some fields replaced, e.g. a venue room used as a stage:
+
+            MODIFY = Conference.CHICAGO.use(name='modify', char='M', stream='s5')
+
+        The original stays untouched; the copy is not attached to any schedule.
+        """
+        return replace(self, _parent=None, **changes)
+
+    @property
+    def location_name(self) -> str | None:
+        if self.location is None or isinstance(self.location, str):
+            return self.location
+        return self.location.name
+
     def json(self):
         return self.graphql()
 
@@ -38,7 +61,7 @@ class Room:
             'description': self.description,
             # 'stream_id': room.stream,
             'slug': normalise_string(self.name.lower()),
-            'meta': {'location': self.location},
+            'meta': {'location': self.location_name},
         }
 
     # @name.setter
