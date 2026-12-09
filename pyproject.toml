@@ -25,6 +25,7 @@ classifiers = [
 [project]
 name = "c3voc-schedule-tools"
 requires-python = ">=3.13"
+dynamic = ["version", "dependencies"]
 
 [tool.poetry.dependencies]
 python = "^3.13"
