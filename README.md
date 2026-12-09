@@ -20,7 +20,7 @@ poetry install
 poetry env activate
 ```
 
-If you have problems with `lxml` see https://stackoverflow.com/a/26544099/521791 
+If you have problems with `lxml` see https://stackoverflow.com/a/26544099/521791 , or install the library without it — see [Installing without lxml](voc/README.md#installing-without-lxml).
 
 ### brew + uv
 

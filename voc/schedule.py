@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 from dataclasses import dataclass
-import sys
 import os
+import shutil
 import re
 import json
 import copy
@@ -16,8 +16,12 @@ from urllib.parse import urlparse
 # if lxml is available, try to use it, otherwise fall back to the built in xml parser
 try:
     from lxml import etree as ET
+    HAS_LXML = True
 except ImportError:
     import xml.etree.ElementTree as ET
+    HAS_LXML = False
+    # emit xsi: instead of ns0: prefix, like lxml does
+    ET.register_namespace("xsi", "http://www.w3.org/2001/XMLSchema-instance")
 
 try:
     import voc.tools as tools
@@ -33,9 +37,12 @@ except ImportError:
 
 log = Logger(__name__)
 
-# validator = f"{sys.path[0]}/validator/xsd/validate_schedule_xml.sh"
-validator = f"xmllint --noout --schema {sys.path[0]}/validator/xsd/schedule.xml.xsd"
-# validator = f"xmllint --noout --schema {sys.path[0]}/validator/xsd/schedule-without-person.xml.xsd"
+# resolve the XSD relative to this module, not to the calling script (sys.path[0]);
+# it only exists in a source checkout, the PyPI package does not ship validator/
+xsd_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "validator", "xsd")
+xsd_file = os.path.join(xsd_dir, "schedule.xml.xsd")
+# xsd_file = os.path.join(xsd_dir, "schedule-without-person.xml.xsd")
+validator = f"xmllint --noout --schema {xsd_file}"
 validator_filter = ""
 
 
@@ -107,6 +114,8 @@ class Schedule(dict):
 
         if json:
             dict.__init__(self, json["schedule"])
+            # keep generator of a loaded schedule separate, otherwise xml() emits it twice
+            self.generator = self.pop("generator", None)
         elif conference:
             dict.__init__(self, {
                 "version": version,
@@ -114,6 +123,11 @@ class Schedule(dict):
             })
 
         if "days" in self["conference"]:
+            # days loaded from json are plain dicts, but e.g. get_day_from_time() needs day.start/day.end
+            self["conference"]["days"] = [
+                day if isinstance(day, ScheduleDay) else ScheduleDay(json=day)
+                for day in self["conference"]["days"]
+            ]
             self._generate_stats("start" not in self["conference"])
         else:
             self["conference"]["days"] = []
@@ -265,7 +279,9 @@ class Schedule(dict):
         schedule = copy.deepcopy(self)
         if name:
             schedule["conference"]["title"] += f" - {name}"
-        return Schedule(json={"schedule": schedule})
+        result = Schedule(json={"schedule": schedule})
+        result.generator = self.generator
+        return result
 
     def version(self):
         return self["version"]
@@ -368,7 +384,7 @@ class Schedule(dict):
                 # we know this room already, so return early
                 return
 
-            if 'location' in context:
+            if context and 'location' in context:
                 room['location'] = context['location']
 
             self.conference("rooms").append(room)
@@ -728,10 +744,7 @@ class Schedule(dict):
                     _set_attrib(node, "guid", d["guid"])
 
             elif (
-                isinstance(d, dict)
-                or isinstance(d, OrderedDict)
-                or isinstance(d, Event)
-                or isinstance(d, ScheduleDay)
+                isinstance(d, (dict, OrderedDict, Event, ScheduleDay))
             ):
                 # location of base_url sadly differs in frab's json and xml serialization :-(
                 if parent == "schedule" and "base_url" in d:
@@ -743,10 +756,9 @@ class Schedule(dict):
                 count = len(d)
                 recording_license = ""
                 for k, v in d.items():
-                    if parent == "day":
-                        if k[:4] == "day_":
-                            # remove day_ prefix from items
-                            k = k[4:]
+                    if parent == "day" and k[:4] == "day_":
+                        # remove day_ prefix from items
+                        k = k[4:]
 
                     if (
                         k == "id"
@@ -776,7 +788,7 @@ class Schedule(dict):
                             # create room tag for each instance of a room name
                             node_ = ET.SubElement(node, "room")
                             node_.set("name", k or '')
-                            if k in self._room_ids and self._room_ids[k]:
+                            if self._room_ids.get(k):
                                 node_.set("guid", self._room_ids[k])
 
                             k = "event"
@@ -841,7 +853,15 @@ class Schedule(dict):
 
         if method == 'xml' or method == 'etree':
             return root_node
-        elif method == 'bytes':
+
+        if not HAS_LXML:
+            # stdlib ElementTree has no pretty_print/doctype options
+            ET.indent(root_node)
+            if method == 'bytes':
+                return ET.tostring(root_node, encoding="utf-8", xml_declaration=True) + b"\n"
+            return '<?xml version="1.0"?>\n' + ET.tostring(root_node, encoding="unicode") + "\n"
+
+        if method == 'bytes':
             return ET.tostring(root_node, pretty_print=True, xml_declaration=True)
 
         return ET.tostring(root_node, pretty_print=True, encoding="unicode", doctype='<?xml version="1.0"?>')
@@ -918,6 +938,9 @@ class Schedule(dict):
 
             # TODO use python XML validator instead of shell call
             # validate xml
+            if not os.path.exists(xsd_file) or not shutil.which("xmllint"):
+                log.info(f"  skipping XML validation, needs xmllint and {xsd_file}")
+                return
             result = os.system(
                 f'/bin/bash -c "{validator} {target_xml} 2>&1 {validator_filter}; exit \\${{PIPESTATUS[0]}}"'
             )

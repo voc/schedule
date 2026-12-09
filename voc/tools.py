@@ -207,21 +207,32 @@ def get_version():
     global VERSION
     try:
         if VERSION is None:
+            # lazy import: GitPython is only needed for version info
+            from git import Repo
             repo = Repo(path=__file__, search_parent_directories=True)
             sha = repo.head.object.hexsha
             VERSION = repo.git.rev_parse(sha, short=5)
-    except ValueError:
+    except Exception:
+        # not a git checkout (e.g. installed from PyPI) or GitPython missing
         pass
+    if VERSION is None:
+        try:
+            from importlib.metadata import version
+            VERSION = version("c3voc-schedule-tools")
+        except Exception:
+            pass
     return VERSION
 
 
 def generator_info():
-    module = path.splitext(path.basename(__main__.__file__))[0] \
+    # __main__ has no __file__ in the REPL, `python -c` or Jupyter
+    module = path.splitext(path.basename(getattr(__main__, '__file__', 'interactive')))[0] \
         .replace('schedule_', '')
-    return ({
-        "name": "voc/schedule/" + module,
-        "version": get_version()
-    })
+    info = {"name": "voc/schedule/" + module}
+    # version is optional in the schema, and lxml rejects None attribute values
+    if version := get_version():
+        info["version"] = version
+    return info
 
 
 def parse_html_formatted_links(td: Tag) -> Dict[str, str]:

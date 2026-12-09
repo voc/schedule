@@ -14,27 +14,88 @@ Originally developed for the Chaos Computer Club events (C3), this library suppo
 - **Flexible Data Sources**: Support for web APIs, local files, and custom data sources
 - **Multiple Converters**: Built-in converters for various data sources and formats
 
+
+## Supported Formats
+
+### Input Formats
+
+- **JSON**: 
+    - C3VOC schedule2.json format aka [vnd.c3voc.schedule+json](https://www.iana.org/assignments/media-types/application/vnd.c3voc.schedule+json)
+    - C3VOC schedule.json format
+- **iCal**: RFC 5545 iCalendar format
+- **Pretalx API**: Direct API integration
+- **CSV**: Custom CSV formats (see examples in [parent folder](https://github.com/voc/schedule/blob/master/csv2schedule_deu.py))
+
+### Output Formats
+
+- **JSON**:
+    - C3VOC schedule2.json format aka [vnd.c3voc.schedule+json](https://www.iana.org/assignments/media-types/application/vnd.c3voc.schedule+json)
+    - C3VOC schedule.json format
+- **XML**: CCC / Frab schedule XML aka [vnd.c3voc.schedule+xml](https://www.iana.org/assignments/media-types/application/vnd.c3voc.schedule+xml)
+- **iCal**: RFC 5545 format (TODO?)
+
+
+
 ## Installation
 
 ```bash
 pip install c3voc-schedule-tools
 ```
 
+### Installing without lxml
+
+`lxml` is declared as a regular dependency, but the library only imports it optionally
+(`voc/schedule.py` falls back to the standard library `xml.etree.ElementTree` when `lxml`
+is missing). This is useful on platforms where `lxml` has no prebuilt wheel and compiling
+it against `libxml2`/`libxslt` is not an option.
+
+> The fallback exists since version 1.2.0. Version 1.1.0 and older import `lxml`
+> unconditionally and fail with `ModuleNotFoundError: No module named 'lxml'`.
+
+pip resolves dependencies automatically, so you have to skip them and install the rest
+yourself:
+
+```bash
+# from PyPI
+pip install --no-deps "c3voc-schedule-tools>=1.2.0"
+pip install requests python-dateutil pytz six "gql>=3.0.0a5" "aiohttp>=3.7.4.post0" \
+  GitPython beautifulsoup4 html5lib icalendar pydantic ics
+```
+
+From a source checkout, filter `lxml` out of `requirements.txt`:
+
+```bash
+grep -v '^lxml' requirements.txt > requirements-nolxml.txt
+pip install -r requirements-nolxml.txt
+pip install --no-deps .
+```
+
+**Limitations without lxml:**
+
+- JSON import/export, XML export and pretalx/webcal/generic sources work as usual.
+- XML output is equivalent but not byte-identical to the lxml output: empty elements are
+  written as `<tag />` instead of `<tag/>`, `xml(method="bytes")` declares `utf-8`
+  instead of `ASCII`, and carriage returns in text are written raw instead of as `&#13;`.
+- The scripts `filter_xcal.py` and `wiki2schedule.py` in the repository root import `lxml`
+  directly and will not run.
+
 ## Quick Start
 
 ### Basic Schedule Creation
 
 ```python
+from datetime import datetime
 from voc import Schedule, Event, Room
 
 # Create a new schedule
 schedule = Schedule.from_template(
-    name="My Conference 2024",
-    conference_title="My Conference",
-    conference_acronym="mc24",
-    start_day=25,
+    title="My Conference",
+    acronym="mc24",
+    year=2024,
+    month=12,
+    day=25,
     days_count=3,
-    timezone="Europe/Berlin"
+    tz="Europe/Berlin"
 )
 
 # Add rooms, generate your own global unique ids e.g. via `uuidgen`
@@ -43,9 +104,10 @@ schedule.add_rooms([
     {"name": "Workshop Room", "guid": "5564FBA9-DBB5-4B6B-A0F0-CCF6C9F1EBD7"}
 ])
 
-# Add an event
+# Add a classic event
 event = Event({
-    "id": "event-1",
+    "guid": "8F2C9D1E-4A3B-4E5F-9C7D-1B2A3C4D5E6F",
+    "id": 1001,
     "title": "Opening Keynote",
     "abstract": "Welcome to the conference",
     "date": "2024-12-25T10:00:00+01:00",
@@ -54,9 +116,25 @@ event = Event({
     "track": "Keynotes",
     "type": "lecture",
     "language": "en",
-    "persons": [{"public_name": "Jane Doe"}]
+    "persons": [{"name": "Jane Doe"}]
 })
 schedule.add_event(event)
+
+# Add a modern event
+workshop1 = Room.from_dict(schedule.room(name="Workshop Room"))
+schedule.add_event(Event(
+    guid="2B5A7E0C-3F4D-4C1E-9A8B-6D2F1E0C9B7A",
+    title="Soldering Workshop",
+    abstract="Learn to solder your first badge",
+    start=datetime.fromisoformat("2024-12-25T14:00:00+01:00"),
+    end=datetime.fromisoformat("2024-12-25T16:00:00+01:00"),
+    room=workshop1,
+    track="Hardware",
+    type="workshop",
+    language="en",
+    persons=[{"name": "John Doe"}],
+))
+
 
 # Export to JSON
 schedule.export('schedule.json')
@@ -77,7 +155,6 @@ conference = PretalxConference(
 schedule = conference.schedule()
 
 # Modify / Filter / etc
-…
 
 # Export to different formats
 schedule.export('schedule.json')
@@ -96,13 +173,14 @@ schedule = Schedule.from_url("https://example.com/schedule.json")
 schedule = Schedule.from_file("schedule.json")
 
 # Filter events by track
-track_events = schedule.events(filter=lambda e: e.get('track') == 'Security')
+track_events = [e for e in schedule.events() if e['track'] == 'Security']
 
-# Get all rooms
+# Get all room names
 rooms = schedule.rooms()
 
 # Get events for a specific day
-day_1_events = schedule.day(1).events()
+day = schedule.day(1)
+day_1_events = [e for e in schedule.events() if day.start <= e.start < day.end]
 ```
 
 
@@ -121,8 +199,7 @@ The main schedule container that holds conference metadata, days, rooms, and eve
 - `Schedule.from_template(...)` - Create from template
 - `add_event(event)` - Add an event to the schedule
 - `add_rooms(rooms)` - Add rooms to the schedule
-- `export(filename)` - Export to file
-- `validate()` - Validate against XML schema
+- `export(filename)` - Export to `.json`, `.xml`, or both when given a prefix; XML is validated if possible
 
 
 #### Event
@@ -159,6 +236,8 @@ Represents a conference room / lecture hall / etc.
 Integration with pretalx conference management system.
 
 ```python
+from voc import PretalxConference
+
 conference = PretalxConference(
     url="https://pretalx.example.com/event/",
     data={"name": "Conference Name"}
@@ -171,6 +250,8 @@ schedule = conference.schedule()
 Base class for generic conference data sources.
 
 ```python
+from voc import GenericConference
+
 conference = GenericConference(
     url="https://example.com/schedule.json",
     data={"name": "Conference Name"}
@@ -184,25 +265,11 @@ Import from iCal/webcal sources.
 ```python
 from voc import WebcalConference
 
-conference = WebcalConference(url="https://example.com/events.ics")
+conference = WebcalConference(url="https://example.com/events.ics", data={"name": "Calendar"})
+# events are added to a copy of an existing schedule, e.g. one created via Schedule.from_template(...)
 schedule = conference.schedule(template_schedule)
 ```
 
-
-## Supported Formats
-
-### Input Formats
-
-- **JSON**: schedule.json format
-- **iCal**: RFC 5545 iCalendar format
-- **Pretalx API**: Direct API integration
-- **CSV**: Custom CSV formats (see examples in [parent folder](https://github.com/voc/schedule/blob/master/csv2schedule_deu.py))
-
-### Output Formats
-
-- **JSON**: C3VOC schedule.json
-- **XML**: CCC / Frab schedule XML aka [vnd.c3voc.schedule+xml](https://www.iana.org/assignments/media-types/application/vnd.c3voc.schedule+xml)
-- **iCal**: RFC 5545 format (TODO?)
 
 
 ## Configuration
@@ -215,16 +282,12 @@ schedule = conference.schedule(template_schedule)
 
 ### Validation
 
-The library includes built-in validation against the schedule XML schema:
+`schedule.export('schedule.xml')` validates the written file against the schedule XML schema
+(`validator/xsd/schedule.xml.xsd`) using `xmllint`. Validation errors are printed, not raised.
+It is skipped when `xmllint` is not installed or the XSD is not available, e.g. when the
+library was installed from PyPI instead of a source checkout.
 
-```python
-# Validate a schedule
-try:
-    schedule.validate()
-    print("Schedule is valid")
-except ScheduleException as e:
-    print(f"Validation error: {e}")
-```
+To validate JSON files, see [validator/json](https://github.com/voc/schedule/tree/master/validator/json).
 
 ## Examples
 
