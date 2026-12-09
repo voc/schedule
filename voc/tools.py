@@ -12,6 +12,7 @@ import sys
 from typing import Dict, Union
 from collections import OrderedDict
 from bs4 import Tag
+from git import Repo
 
 import __main__
 
