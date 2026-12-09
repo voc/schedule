@@ -17,6 +17,12 @@ Originally developed for the Chaos Computer Club events (C3), this library suppo
 ## Installation
 
 ```bash
+uv pip install c3voc-schedule-tools --exclude <(echo 'lxml <= 4.9.4') 
+```
+
+or
+
+```bash
 pip install c3voc-schedule-tools
 ```
 
