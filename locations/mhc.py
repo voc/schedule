@@ -78,6 +78,7 @@ def building(code: str, floors: dict[str, Floor], name: str | None = None) -> Bu
 class MHC(Location):
     Conference: ClassVar[type["Conference"]]
     Meeting: ClassVar[type["Meeting"]]
+    Office: ClassVar[type["Office"]]
 
     name = "Messe Hamburg"
     short_name = "MHC"
@@ -104,8 +105,8 @@ class MHC(Location):
     EM = building("EM", {"EG": floor(20), "OG": floor(21)}, name="Eingang Mitte")
     EO = building("EO", {"EG": floor(16), "ZG": floor(), "OG": floor(17), "2.OG": floor()}, name="Eingang Ost")  # c3nav "Foyer Ost" (fe-0) is same as EO
 
-
     BUILDINGS = (A1, A2, A3, A4, B1, B2, B3, B4, B5, B6, B7, EM, EO)
+
 
 # Venue rooms, from the HMC Team/Crew-Räume list; floors follow rooms.json where they differ.
 # description: HMC notes, area: m²
@@ -180,6 +181,7 @@ class Meeting:
     # B7, ZG (HMC list: floor 1)
     B7_1 = Room(name='B7.1', area=87, capacity=98, location=MHC.B7['ZG'])
 
+class Office:
     # Eingang Mitte
     EM_PRESSEAKKREDITIERUNG = Room(name='Presseakkreditierung', description='Infocounter, 48 Pressefächer, 104 Schließfächer', location=MHC.EM['EG'])
     EM_PLB_1 = Room(name='Projektleitungsbüro 1', description='Counter davor', area=15, location=MHC.EM['OG'])
@@ -199,3 +201,4 @@ class Meeting:
 
 MHC.Conference = Conference
 MHC.Meeting = Meeting
+MHC.Office = Office
