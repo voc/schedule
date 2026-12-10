@@ -224,6 +224,13 @@
             "https://www.wikidata.org/wiki/Q141455450"
           ]
         },
+        "links": {
+          "description": "Further links for this conference, e.g. blog, schedule, volunteer system, recordings or care/help team.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Reference"
+          }
+        },
         "defaults": {
           "type": "object",
           "additionalProperties": true,
@@ -667,6 +674,13 @@
             "format": "uri"
           }
         },
+        "links": {
+          "description": "Further links for this room, e.g. its page in the conference hub, the livestream web player (LIVESTREAM) and direct audio/video livestream URLs (AUDIO_STREAM, VIDEO_STREAM, with mimeType).",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Reference"
+          }
+        },
         "parent": {
           "$oneOf": [
             { "$ref": "#/definitions/RoomReference" },
@@ -758,8 +772,15 @@
             "FEEDBACK",
             "ORIGIN",
             "ACTIVITYPUB",
-            "ATPROTO"
-          ]
+            "ATPROTO",
+            "SCHEDULE",
+            "VOLUNTEER",
+            "SUPPORT",
+            "LIVESTREAM",
+            "VIDEO_STREAM",
+            "AUDIO_STREAM"
+          ],
+          "$comment": "SCHEDULE: (human-readable) schedule/fahrplan. VOLUNTEER: volunteer/angel system. SUPPORT: help, care or awareness team. LIVESTREAM: web page with a livestream player (e.g. streaming.media.ccc.de). VIDEO_STREAM/AUDIO_STREAM: direct livestream media URL (e.g. HLS playlist); mimeType should be set."
         },
         "url": {
           "type": "string",
@@ -772,9 +793,22 @@
           "description": "Only needed when the URL alone doesn't unambiguously identify the software, e.g. a self-hosted instance.",
           "type": "string",
           "enum": ["MASTODON", "VOCTOWEB", "PEERTUBE", "FORGEJO", "GITLAB"]
+        },
+        "mimeType": {
+          "description": "Media type (RFC 6838) of the linked resource, optionally with parameters. Required for VIDEO_STREAM and AUDIO_STREAM links so clients can pick a stream they are able to play.",
+          "type": "string",
+          "pattern": "^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+(\\s*;.*)?$",
+          "examples": ["text/html", "application/vnd.apple.mpegurl", "application/dash+xml", "video/webm", "audio/mpeg"]
         }
       },
-      "required": ["url"]
+      "required": ["url"],
+      "allOf": [
+        {
+          "$comment": "Direct stream URLs must declare their media type.",
+          "if": { "required": ["type"], "properties": { "type": { "enum": ["VIDEO_STREAM", "AUDIO_STREAM"] } } },
+          "then": { "required": ["mimeType"] }
+        }
+      ]
     },
     "TrackReference": {
       "type": "object",

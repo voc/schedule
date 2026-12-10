@@ -1,0 +1,642 @@
+{
+  "$schema": "../schema2.json",
+  "schedule": {
+    "version": "40c3; hackertours: 6e49cd031aa1; sendezentrum: 0.1; wikipaka: 0.0; ccc: eMudhra; spaetverkauf: 1.5; 2026-12-09 20:25:49.313150+00:00",
+    "baseUrl": "https://events.ccc.de/congress/2026/hub/",
+    "conference": {
+      "acronym": "40c3",
+      "title": "40th Chaos Communication Congress",
+      "start": "2026-12-27T09:00:00+00:00",
+      "end": "2026-12-30T17:00:00+00:00",
+      "url": "https://events.ccc.de/congress/2026/hub/",
+      "links": [
+        {
+          "type": "BLOG",
+          "title": "Blog",
+          "url": "https://events.ccc.de/"
+        },
+        {
+          "type": "WEB",
+          "title": "Everything",
+          "url": "https://events.ccc.de/congress/2026/"
+        },
+        {
+          "type": "SCHEDULE",
+          "title": "Schedule",
+          "url": "https://fahrplan.events.ccc.de/"
+        },
+        {
+          "type": "VOLUNTEER",
+          "title": "Help us",
+          "url": "https://engel.events.ccc.de/"
+        },
+        {
+          "type": "MEDIA",
+          "title": "Recordings",
+          "url": "https://media.ccc.de/c/40c3",
+          "service": "VOCTOWEB"
+        },
+        {
+          "type": "SUPPORT",
+          "title": "Care",
+          "url": "https://help.ccc.de/"
+        }
+      ],
+      "tracks": [
+        {
+          "name": "Hardware",
+          "slug": "hardware",
+          "colors": {
+            "light": "#c892d6",
+            "dark": "#c892d6"
+          }
+        },
+        {
+          "name": "Chaos Community Creations",
+          "slug": "chaos-community-creations",
+          "colors": {
+            "light": "#7eae83",
+            "dark": "#7eae83"
+          }
+        },
+        {
+          "name": "Art, Culture and Beauty",
+          "slug": "art-culture-beauty",
+          "colors": {
+            "light": "#ffbc40",
+            "dark": "#ffbc40"
+          }
+        },
+        {
+          "name": "Ethics, Society and Politics",
+          "slug": "ethics-society-politics",
+          "colors": {
+            "light": "#ea6f82",
+            "dark": "#ea6f82"
+          }
+        },
+        {
+          "name": "Science",
+          "slug": "science",
+          "colors": {
+            "light": "#15ada3",
+            "dark": "#15ada3"
+          }
+        },
+        {
+          "name": "Security and Hacking",
+          "slug": "security-hacking",
+          "colors": {
+            "light": "#9fa4e8",
+            "dark": "#9fa4e8"
+          }
+        },
+        {
+          "name": "Entertainment",
+          "slug": "entertainment",
+          "colors": {
+            "light": "#b69d93",
+            "dark": "#b69d93"
+          }
+        }
+      ],
+      "rooms": [
+        {
+          "type": "STAGE",
+          "name": "access",
+          "slug": "access",
+          "guid": "1f2ddfbc-7e8c-5af7-b018-ccdac5b7f5c2",
+          "stream": {
+            "id": "s1"
+          },
+          "capacity": 2992,
+          "description": {
+            "en": "Hall A4\n"
+          },
+          "features": {
+            "recording": "RECORD_BY_DEFAULT"
+          },
+          "parent": {
+            "type": "Assembly",
+            "name": "CCC",
+            "slug": "ccc",
+            "guid": "0b7ab120-e62b-4315-a23c-90b70fd93696"
+          },
+          "links": [
+            {
+              "type": "WEB",
+              "title": "Hub",
+              "url": "https://events.ccc.de/congress/2026/hub/room/access/"
+            },
+            {
+              "type": "LIVESTREAM",
+              "title": "Livestream",
+              "url": "https://streaming.media.ccc.de/40c3/access",
+              "mimeType": "text/html"
+            },
+            {
+              "type": "VIDEO_STREAM",
+              "title": "FullHD Video (1920x1080, h264+AAC, 3 MBit/s)",
+              "url": "https://cdn.c3voc.de/hls/s1/native_hd.m3u8",
+              "mimeType": "application/vnd.apple.mpegurl"
+            },
+            {
+              "type": "AUDIO_STREAM",
+              "title": "Audio (AAC, VBR)",
+              "url": "https://cdn.c3voc.de/hls/s1/Native.m3u8",
+              "mimeType": "application/vnd.apple.mpegurl"
+            }
+          ]
+        },
+        {
+          "type": "STAGE",
+          "name": "distribute",
+          "slug": "distribute",
+          "guid": "b36c394a-f75a-5c20-9f04-790d25d8144e",
+          "stream": {
+            "id": "s2"
+          },
+          "capacity": 2000,
+          "description": {
+            "en": "Hall B7\n"
+          },
+          "features": {
+            "recording": "RECORD_BY_DEFAULT"
+          },
+          "parent": {
+            "type": "Assembly",
+            "name": "CCC",
+            "slug": "ccc",
+            "guid": "0b7ab120-e62b-4315-a23c-90b70fd93696"
+          },
+          "links": [
+            {
+              "type": "WEB",
+              "title": "Hub",
+              "url": "https://events.ccc.de/congress/2026/hub/room/distribute/"
+            },
+            {
+              "type": "LIVESTREAM",
+              "title": "Livestream",
+              "url": "https://streaming.media.ccc.de/40c3/distribute",
+              "mimeType": "text/html"
+            },
+            {
+              "type": "VIDEO_STREAM",
+              "title": "FullHD Video (1920x1080, h264+AAC, 3 MBit/s)",
+              "url": "https://cdn.c3voc.de/hls/s2/native_hd.m3u8",
+              "mimeType": "application/vnd.apple.mpegurl"
+            },
+            {
+              "type": "AUDIO_STREAM",
+              "title": "Audio (AAC, VBR)",
+              "url": "https://cdn.c3voc.de/hls/s2/Native.m3u8",
+              "mimeType": "application/vnd.apple.mpegurl"
+            }
+          ]
+        },
+        {
+          "type": "STAGE",
+          "name": "fork",
+          "slug": "fork",
+          "guid": "fa2ed1b0-f982-59b5-88c5-34f18bfca97d",
+          "stream": {
+            "id": "s3"
+          },
+          "capacity": 1500,
+          "description": {
+            "en": "Hall B7\n"
+          },
+          "features": {
+            "recording": "RECORD_BY_DEFAULT"
+          },
+          "parent": {
+            "type": "Assembly",
+            "name": "CCC",
+            "slug": "ccc",
+            "guid": "0b7ab120-e62b-4315-a23c-90b70fd93696"
+          },
+          "links": [
+            {
+              "type": "WEB",
+              "title": "Hub",
+              "url": "https://events.ccc.de/congress/2026/hub/room/fork/"
+            },
+            {
+              "type": "LIVESTREAM",
+              "title": "Livestream",
+              "url": "https://streaming.media.ccc.de/40c3/fork",
+              "mimeType": "text/html"
+            },
+            {
+              "type": "VIDEO_STREAM",
+              "title": "FullHD Video (1920x1080, h264+AAC, 3 MBit/s)",
+              "url": "https://cdn.c3voc.de/hls/s3/native_hd.m3u8",
+              "mimeType": "application/vnd.apple.mpegurl"
+            },
+            {
+              "type": "AUDIO_STREAM",
+              "title": "Audio (AAC, VBR)",
+              "url": "https://cdn.c3voc.de/hls/s3/Native.m3u8",
+              "mimeType": "application/vnd.apple.mpegurl"
+            }
+          ]
+        },
+        {
+          "type": "STAGE",
+          "name": "inspect",
+          "slug": "inspect",
+          "guid": "ccbea4db-856e-5f8f-9b2a-3876a6614009",
+          "stream": {
+            "id": "s4"
+          },
+          "capacity": 745,
+          "description": {
+            "en": "Hall B4\n"
+          },
+          "features": {
+            "recording": "RECORD_BY_DEFAULT"
+          },
+          "parent": {
+            "type": "Assembly",
+            "name": "CCC",
+            "slug": "ccc",
+            "guid": "0b7ab120-e62b-4315-a23c-90b70fd93696"
+          },
+          "links": [
+            {
+              "type": "WEB",
+              "title": "Hub",
+              "url": "https://events.ccc.de/congress/2026/hub/room/inspect/"
+            },
+            {
+              "type": "LIVESTREAM",
+              "title": "Livestream",
+              "url": "https://streaming.media.ccc.de/40c3/inspect",
+              "mimeType": "text/html"
+            },
+            {
+              "type": "VIDEO_STREAM",
+              "title": "FullHD Video (1920x1080, h264+AAC, 3 MBit/s)",
+              "url": "https://cdn.c3voc.de/hls/s4/native_hd.m3u8",
+              "mimeType": "application/vnd.apple.mpegurl"
+            },
+            {
+              "type": "AUDIO_STREAM",
+              "title": "Audio (AAC, VBR)",
+              "url": "https://cdn.c3voc.de/hls/s4/Native.m3u8",
+              "mimeType": "application/vnd.apple.mpegurl"
+            }
+          ]
+        },
+        {
+          "type": "STAGE",
+          "name": "modify",
+          "slug": "modify",
+          "guid": "ce637ba3-bf74-5fab-b95f-b92a8b0c4903",
+          "stream": {
+            "id": "s5"
+          },
+          "capacity": 780,
+          "description": {
+            "en": "Conference A, 3rd floor\n"
+          },
+          "features": {
+            "recording": "RECORD_BY_DEFAULT"
+          },
+          "parent": {
+            "type": "Assembly",
+            "name": "CCC",
+            "slug": "ccc",
+            "guid": "0b7ab120-e62b-4315-a23c-90b70fd93696"
+          },
+          "links": [
+            {
+              "type": "WEB",
+              "title": "Hub",
+              "url": "https://events.ccc.de/congress/2026/hub/room/modify/"
+            },
+            {
+              "type": "LIVESTREAM",
+              "title": "Livestream",
+              "url": "https://streaming.media.ccc.de/40c3/modify",
+              "mimeType": "text/html"
+            },
+            {
+              "type": "VIDEO_STREAM",
+              "title": "FullHD Video (1920x1080, h264+AAC, 3 MBit/s)",
+              "url": "https://cdn.c3voc.de/hls/s5/native_hd.m3u8",
+              "mimeType": "application/vnd.apple.mpegurl"
+            },
+            {
+              "type": "AUDIO_STREAM",
+              "title": "Audio (AAC, VBR)",
+              "url": "https://cdn.c3voc.de/hls/s5/Native.m3u8",
+              "mimeType": "application/vnd.apple.mpegurl"
+            }
+          ]
+        }
+      ],
+      "days": [
+        {
+          "index": 1,
+          "date": "2026-12-27",
+          "start": "2026-12-27T09:30:00+00:00",
+          "end": "2026-12-28T01:00:00+00:00"
+        },
+        {
+          "index": 2,
+          "date": "2026-12-28",
+          "start": "2026-12-28T08:30:00+00:00",
+          "end": "2026-12-29T01:25:00+00:00"
+        },
+        {
+          "index": 3,
+          "date": "2026-12-29",
+          "start": "2026-12-29T08:30:00+00:00",
+          "end": "2026-12-30T01:25:00+00:00"
+        },
+        {
+          "index": 4,
+          "date": "2026-12-30",
+          "start": "2026-12-30T09:30:00+00:00",
+          "end": "2026-12-30T16:30:00+00:00"
+        }
+      ],
+      "timeZone": {
+        "name": "Europe/Berlin"
+      }
+    },
+    "events": [
+      {
+        "type": "CEREMONY",
+        "guid": "67fc59ed-a487-5e7c-97bf-1a508a460e10",
+        "start": "2026-12-27T11:00:00+01:00",
+        "end": "2026-12-27T11:30:00+01:00",
+        "title": "40C3: Opening Ceremony",
+        "subtitle": null,
+        "languages": [
+          "de"
+        ],
+        "abstract": "Model Citizens, Platz nehmen!",
+        "description": {
+          "en": "Hier gibt’s die wichtigsten Infos für den Congress und den Einstieg in vier Tage voller Ideen, Hacks, Party und Community. Bitte vorbildlich verhalten, zumindest bis zum Ende des Openings.\n",
+          "de": "Hier gibt’s die wichtigsten Infos für den Congress und den Einstieg in vier Tage voller Ideen, Hacks, Party und Community. Bitte vorbildlich verhalten, zumindest bis zum Ende des Openings.\n"
+        },
+        "image": null,
+        "participants": [
+          {
+            "role": "SPEAKER",
+            "guid": "79c9a1f8-a33a-5629-8635-d85f5d7102ae",
+            "name": "tomate"
+          },
+          {
+            "role": "SPEAKER",
+            "guid": "c2275da6-c970-5985-bdee-45e700793863",
+            "name": "LJ"
+          }
+        ],
+        "url": "https://events.ccc.de/congress/2026/hub/event/40c3-opening-ceremony/",
+        "slug": "40c3-opening-ceremony",
+        "room": {
+          "name": "access",
+          "slug": "access",
+          "guid": "1f2ddfbc-7e8c-5af7-b018-ccdac5b7f5c2"
+        },
+        "track": {
+          "slug": "chaos-community-creations"
+        },
+        "links": [],
+        "attachments": []
+      },
+      {
+        "type": "TALK",
+        "guid": "a5fd5f0b-45bc-5766-b07f-5affa570190f",
+        "start": "2026-12-27T11:35:00+01:00",
+        "end": "2026-12-27T12:15:00+01:00",
+        "title": "Notes from AI Hell",
+        "subtitle": null,
+        "languages": [
+          "en"
+        ],
+        "abstract": "We live in AI Hell. AI agents are hired to negotiate, argue, and outmaneuver others on our behalf. Much like the sharp, militant triangles in Edwin Abbott’s 1884 satire Flatland, today’s AI agents are built as mercenaries: their sole purpose is to ruthlessly win for whoever deployed them. This lecture, based on our interactive performance \"[All Inclusive AI Hell Cruise]([url](https://malpractice.network/works/all-inclusive-ai-hell-cruise/)),\" asks a critical question about the emerging \"agent economy\": Are we doomed to an ecosystem of winner-takes-all conflict, or can we like make AI capable of productive disagreement?",
+        "description": {
+          "en": "In the 1884 satire Flatland, a citizen's geometry dictates their role, and the soldiers are isosceles triangles, valued for their sharp, unyielding points. We are starting to build AI agents in much the same way: as digital mercenaries deployed to bid, trade, or argue on our behalf. Sharpened to defend a single objective, they treat every interaction as a zero-sum contest where the other party is an exploitable obstacle. This structural rigidity echoes the central premise of our performance \"[All Inclusive AI Hell Cruise]([url](https://malpractice.network/works/all-inclusive-ai-hell-cruise/))\": the profound isolation of not being able to see outside the position you already hold. When agents are built strictly to win for their deployed side, they become locked inside their own perspectives. Sartre said \"Hell is other people.\" We say \"Hell is other agents.\"\n\nThe tech industry’s current escape route from this conflict is \"alignment,\" but that presents its own kind of purgatory. In Flatland, the elites are circles: shapes with so many sides that their edges completely disappear. AI alignment attempts to do a similar thing to language models, smoothing out every edge until the AI agrees with everyone. But a perfectly agreeable, edgeless circle cannot advocate for a position. If hell is a gridlock of relentless mercenaries, replacing them with compliant circles doesn't solve the problem, it just flattens the world entirely.\n\nWe want to explore a third option, a way out of this trap. Drawing on political theory, we examine the concept of agonism - a type of conflict where opponents treat each other as legitimate adversaries rather than enemies to be destroyed. Agonism keeps disagreements open and productive instead of settling them by elimination. What would an agonistic AI look like? It would be an agent that knows how to disagree with other AIs (and with us) without backing down, but also without trying to annihilate the other side. It would be an agent that keeps its angles.\n\nWe explore this question through what we call \"prompted perspectives;\" our cybernetic method of implicating a language model into an environment and into a worldview. The presentation is a dynamic, two-voice lecture woven together with film and real transcripts from the experimental AI agents we are currently building. Together, they act as dispatches from AI Hell, while testing whether a different kind of agency might help us survive it.\n",
+          "de": "In the 1884 satire Flatland, a citizen's geometry dictates their role, and the soldiers are isosceles triangles, valued for their sharp, unyielding points. We are starting to build AI agents in much the same way: as digital mercenaries deployed to bid, trade, or argue on our behalf. Sharpened to defend a single objective, they treat every interaction as a zero-sum contest where the other party is an exploitable obstacle. This structural rigidity echoes the central premise of our performance \"[All Inclusive AI Hell Cruise]([url](https://malpractice.network/works/all-inclusive-ai-hell-cruise/))\": the profound isolation of not being able to see outside the position you already hold. When agents are built strictly to win for their deployed side, they become locked inside their own perspectives. Sartre said \"Hell is other people.\" We say \"Hell is other agents.\"\n\nThe tech industry’s current escape route from this conflict is \"alignment,\" but that presents its own kind of purgatory. In Flatland, the elites are circles: shapes with so many sides that their edges completely disappear. AI alignment attempts to do a similar thing to language models, smoothing out every edge until the AI agrees with everyone. But a perfectly agreeable, edgeless circle cannot advocate for a position. If hell is a gridlock of relentless mercenaries, replacing them with compliant circles doesn't solve the problem, it just flattens the world entirely.\n\nWe want to explore a third option, a way out of this trap. Drawing on political theory, we examine the concept of agonism - a type of conflict where opponents treat each other as legitimate adversaries rather than enemies to be destroyed. Agonism keeps disagreements open and productive instead of settling them by elimination. What would an agonistic AI look like? It would be an agent that knows how to disagree with other AIs (and with us) without backing down, but also without trying to annihilate the other side. It would be an agent that keeps its angles.\n\nWe explore this question through what we call \"prompted perspectives;\" our cybernetic method of implicating a language model into an environment and into a worldview. The presentation is a dynamic, two-voice lecture woven together with film and real transcripts from the experimental AI agents we are currently building. Together, they act as dispatches from AI Hell, while testing whether a different kind of agency might help us survive it.\n"
+        },
+        "image": {
+          "url": "https://events.ccc.de/congress/2026/hub/https://usercontent.events.ccc.de/congress/2026/hub/usercontent/e/5648d5e8bf8c/e/5648d5e8bf8c/d20f97a3f5868080.webp"
+        },
+        "participants": [
+          {
+            "role": "SPEAKER",
+            "guid": "1fe6aa09-55df-5416-82ae-38ea6c8554d5",
+            "name": "Chiara Kristler / Malpractice"
+          },
+          {
+            "role": "SPEAKER",
+            "guid": "75bfd30f-7edf-5e84-88c0-17cdf3cbf1a1",
+            "name": "Marcin Ratajczyk / Malpractice"
+          }
+        ],
+        "url": "https://events.ccc.de/congress/2026/hub/event/notes-from-ai-hell/",
+        "slug": "notes-from-ai-hell",
+        "room": {
+          "name": "distribute",
+          "slug": "distribute",
+          "guid": "b36c394a-f75a-5c20-9f04-790d25d8144e"
+        },
+        "track": {
+          "slug": "art-culture-beauty"
+        },
+        "links": [
+          {
+            "type": "RELATED",
+            "url": "https://malpractice.network",
+            "title": "artist website"
+          }
+        ],
+        "attachments": []
+      },
+      {
+        "type": "TALK",
+        "guid": "1fc52f9a-4231-534f-aa03-700ac69e6661",
+        "start": "2026-12-27T11:35:00+01:00",
+        "end": "2026-12-27T12:15:00+01:00",
+        "title": "KI-Bullshit im Beruf - und was man als Betriebsrat dagegen tun kann",
+        "subtitle": null,
+        "languages": [
+          "de"
+        ],
+        "abstract": "**Die Auswirkungen von KI auf den deutschen Arbeitsmarkt sind spürbar: KI regelt, glaubt der Chef. Claude und Co. werden Software-Entwickelnden auf die Schreibtische gespült, leider oft als Allheilmittel für unternehmerische Personaleinsparungsphantasien. Werden zwischen all den Hoffnungen die Herausforderungen nicht erkannt, schadet dies dem gesamten Unternehmen. Dieser Vortrag setzt sich mit dem neuen IT-Arbeitsalltag auseinander und zeigt, wie das Betriebsverfassungsgesetz sicherstellt, dass betroffene Kolleg:innen in Sachen KI mitreden können.**",
+        "description": {
+          "en": "Der Präsident des Arbeitgeberverbands stellt Betriebsräte als \"Standortnachteil\" für Deutschland dar, die tiefgreifenden Strukturveränderungen im Wege stehen. Offensichtlich machen Betriebsräte hier etwas richtig: Tatsächlich stehen sie gerne im Weg, wenn die Veränderungen so mies geplant und umgesetzt werden, dass Kolleg:innen - und damit das Unternehmen - Schaden nehmen könnten. Der Ursprung der heute großen LLMs als urheberrechtsferne Klaumaschinen, und dass man mit ihrer Nutzung Tech-Oligarchen finanziert, darf an dieser Stelle auch nicht vergessen werden.\n\nDer Vortrag benennt hartnäckigen KI-Quatsch, der den Arbeitsalltag in IT-Unternehmen besonders anstrengend macht. Mehr als nur anstrengend sind die realen Risiken, die sich dahinter verstecken: Wo Umsicht in Sachen KI fehlt, bleiben Schulungen und Neuanstellungen aus, während die Umsetzungsansprüche pro Entwicklungssprint trotzdem anwachsen. Es muss über die nächste Jahresbilanz hinaus gedacht werden, wenn die Codebase auch in Zukunft noch von entsprechend ausgebildeten jungen Kolleg:innen verstanden werden soll.\n\nNatürlich geht es auch um Lösungsansätze für die Probleme von KI-Nutzung, denn in jedem Fall gibt es vielversprechende Maßnahmen, die uns die weiteren Geschehnisse - wie das voraussichtliche Platzen der KI-Blase - entspannter abwarten lassen. Ein Betriebsrat kann ebendiese Lösungsansätze nötigenfalls vor Gericht durchsetzen: Bei der Einführung von Software bestimmen Betriebsräte voll mit und können auf externe Sachverständige bestehen. Auch Schulungen und konkrete Arbeitsanweisungen, wer wann unter welchen Umständen KI nutzen soll, unterliegen der betriebsrätlichen Mitbestimmung. Hierbei ist Paragraphenhacken für die bestmögliche Umsetzung eine wichtige Disziplin - eine, die wir uns gegenseitig beibringen können.\n",
+          "de": "Der Präsident des Arbeitgeberverbands stellt Betriebsräte als \"Standortnachteil\" für Deutschland dar, die tiefgreifenden Strukturveränderungen im Wege stehen. Offensichtlich machen Betriebsräte hier etwas richtig: Tatsächlich stehen sie gerne im Weg, wenn die Veränderungen so mies geplant und umgesetzt werden, dass Kolleg:innen - und damit das Unternehmen - Schaden nehmen könnten. Der Ursprung der heute großen LLMs als urheberrechtsferne Klaumaschinen, und dass man mit ihrer Nutzung Tech-Oligarchen finanziert, darf an dieser Stelle auch nicht vergessen werden.\n\nDer Vortrag benennt hartnäckigen KI-Quatsch, der den Arbeitsalltag in IT-Unternehmen besonders anstrengend macht. Mehr als nur anstrengend sind die realen Risiken, die sich dahinter verstecken: Wo Umsicht in Sachen KI fehlt, bleiben Schulungen und Neuanstellungen aus, während die Umsetzungsansprüche pro Entwicklungssprint trotzdem anwachsen. Es muss über die nächste Jahresbilanz hinaus gedacht werden, wenn die Codebase auch in Zukunft noch von entsprechend ausgebildeten jungen Kolleg:innen verstanden werden soll.\n\nNatürlich geht es auch um Lösungsansätze für die Probleme von KI-Nutzung, denn in jedem Fall gibt es vielversprechende Maßnahmen, die uns die weiteren Geschehnisse - wie das voraussichtliche Platzen der KI-Blase - entspannter abwarten lassen. Ein Betriebsrat kann ebendiese Lösungsansätze nötigenfalls vor Gericht durchsetzen: Bei der Einführung von Software bestimmen Betriebsräte voll mit und können auf externe Sachverständige bestehen. Auch Schulungen und konkrete Arbeitsanweisungen, wer wann unter welchen Umständen KI nutzen soll, unterliegen der betriebsrätlichen Mitbestimmung. Hierbei ist Paragraphenhacken für die bestmögliche Umsetzung eine wichtige Disziplin - eine, die wir uns gegenseitig beibringen können.\n"
+        },
+        "image": null,
+        "participants": [
+          {
+            "role": "SPEAKER",
+            "guid": "4b8efe5e-d281-5ec2-999b-423b7ce2780d",
+            "name": "tiamat"
+          }
+        ],
+        "url": "https://events.ccc.de/congress/2026/hub/event/ki-bullshit-im-beruf-und-was-man-als-betriebsrat-d/",
+        "slug": "ki-bullshit-im-beruf-und-was-man-als-betriebsrat-d",
+        "room": {
+          "name": "inspect",
+          "slug": "inspect",
+          "guid": "ccbea4db-856e-5f8f-9b2a-3876a6614009"
+        },
+        "track": {
+          "slug": "ethics-society-politics"
+        },
+        "links": [],
+        "attachments": []
+      },
+      {
+        "type": "TALK",
+        "guid": "bd1c9f9e-7124-504f-a237-7fe5ed8822de",
+        "start": "2026-12-27T11:35:00+01:00",
+        "end": "2026-12-27T12:15:00+01:00",
+        "title": "Fake Devs, Real Threat: Disrupting the DPRK IT Worker Pipeline",
+        "subtitle": null,
+        "languages": [
+          "en"
+        ],
+        "abstract": "The DPRK IT worker scheme is one of the most active and underreported threats facing remote-first companies today. This talk presents the full lifecycle of \"Daybreak Technologies,\" a honeypot operation I built from scratch to attract, onboard, and document suspected North Korean IT worker operatives. Over the course of the operation, eleven operatives were onboarded into a fake seed-stage startup's infrastructure through job postings and internal referrals, revealing how operatives recruit each other into positions and even fabricate partnerships with real companies to scale their access. The talk includes recordings from live interviews and meetings with operatives, showing their tactics and OPSEC failures in real time.",
+        "description": {
+          "en": "This talk walks through the entire arc of Operation Daybreak, a solo honeypot operation targeting DPRK IT worker fraud. I created a fake seed-stage startup called Daybreak Technologies, posted job listings on Indeed, and onboarded eleven suspected operatives into monitored infrastructure. The talk covers how operatives find and apply to jobs, how they refer each other into positions (one operative directly recruited another into the workspace), and how they attempted to fabricate a partnership with Sakana AI, a real Tokyo-based AI company valued at $2.65 billion, to legitimize their presence. I'll show actual meeting recordings that demonstrate their behavioral tells, interview tactics, and the moments their cover slipped. The talk also covers the challenges of running deception-based research as an independent researcher and coordinating evidence with federal law enforcement. Attendees will leave understanding how these fraud cells operate from the inside, and with practical signals they can use to detect fraudulent contractors during hiring.\n",
+          "de": "This talk walks through the entire arc of Operation Daybreak, a solo honeypot operation targeting DPRK IT worker fraud. I created a fake seed-stage startup called Daybreak Technologies, posted job listings on Indeed, and onboarded eleven suspected operatives into monitored infrastructure. The talk covers how operatives find and apply to jobs, how they refer each other into positions (one operative directly recruited another into the workspace), and how they attempted to fabricate a partnership with Sakana AI, a real Tokyo-based AI company valued at $2.65 billion, to legitimize their presence. I'll show actual meeting recordings that demonstrate their behavioral tells, interview tactics, and the moments their cover slipped. The talk also covers the challenges of running deception-based research as an independent researcher and coordinating evidence with federal law enforcement. Attendees will leave understanding how these fraud cells operate from the inside, and with practical signals they can use to detect fraudulent contractors during hiring.\n"
+        },
+        "image": null,
+        "participants": [
+          {
+            "role": "SPEAKER",
+            "guid": "c059ae0a-7014-567e-a54d-99b9c9d88a23",
+            "name": "Kae"
+          }
+        ],
+        "url": "https://events.ccc.de/congress/2026/hub/event/fake-devs-real-threat-disrupting-the-dprk-it-worke/",
+        "slug": "fake-devs-real-threat-disrupting-the-dprk-it-worke",
+        "room": {
+          "name": "modify",
+          "slug": "modify",
+          "guid": "ce637ba3-bf74-5fab-b95f-b92a8b0c4903"
+        },
+        "track": {
+          "slug": "ethics-society-politics"
+        },
+        "links": [],
+        "attachments": []
+      },
+      {
+        "type": "TALK",
+        "guid": "5090089c-3499-5ff7-89cf-159714237f46",
+        "start": "2026-12-27T12:10:00+01:00",
+        "end": "2026-12-27T13:10:00+01:00",
+        "title": "The big lobby hack? EU Digital Omnibus targeting GDPR",
+        "subtitle": null,
+        "languages": [
+          "en"
+        ],
+        "abstract": "The EU runs various Omnibus laws to (officially) simplify EU law, while keeping up a high level of protection. But what happened when it came to privacy and GDPR? How did lobby groups and national governments quickly move from simplification to the abolishment of rights, especially when it comes to protection from AI? Which structural tricks did the European Commission deploy to overcome resistance - and to what extent is incompetence to blame?",
+        "description": {
+          "en": "Max goes through the public narrative that was build against regulation, how it transformed into specific changes to European protections and how they may impact every user tomorrow. How do \"boring\" procedures influence outcomes and what can we do about it?\n",
+          "de": "Max goes through the public narrative that was build against regulation, how it transformed into specific changes to European protections and how they may impact every user tomorrow. How do \"boring\" procedures influence outcomes and what can we do about it?\n"
+        },
+        "image": {
+          "url": "https://events.ccc.de/congress/2026/hub/https://usercontent.events.ccc.de/congress/2026/hub/usercontent/e/d83720e0c944/e/d83720e0c944/b0dae455427a6a24.webp"
+        },
+        "participants": [
+          {
+            "role": "SPEAKER",
+            "guid": "3e6bb106-020f-5692-a8e9-4d563d29142d",
+            "name": "Max Schrems"
+          }
+        ],
+        "url": "https://events.ccc.de/congress/2026/hub/event/the-big-lobby-hack-eu-digital-omnibus-targeting-gd/",
+        "slug": "the-big-lobby-hack-eu-digital-omnibus-targeting-gd",
+        "room": {
+          "name": "fork",
+          "slug": "fork",
+          "guid": "fa2ed1b0-f982-59b5-88c5-34f18bfca97d"
+        },
+        "track": {
+          "slug": "ethics-society-politics"
+        },
+        "links": [],
+        "attachments": []
+      }
+    ],
+    "persons": [
+      {
+        "guid": "79c9a1f8-a33a-5629-8635-d85f5d7102ae",
+        "name": "tomate",
+        "avatar": {
+          "url": "https://cfp.cccv.de/media/avatars/7f41e8f13ec3bf64a9429081f0a45b26_74hE5Mq.jpg"
+        },
+        "biography": "Ich bin unbeaufsichtigt. Ex-Hacker, aktiver Nerd, gelegentlich Autor.\n",
+        "links": [],
+        "url": "https://events.ccc.de/congress/2026/hub/profile/79c9a1f8-a33a-5629-8635-d85f5d7102ae/"
+      },
+      {
+        "guid": "c2275da6-c970-5985-bdee-45e700793863",
+        "name": "LJ",
+        "avatar": {
+          "url": "https://cfp.cccv.de/media/avatars/CC9XSS_HuB6xQ2.webp"
+        },
+        "biography": "Mag keine Computer aber das beruht auf Gegenseitigkeit. Mit dem Ergebnis, dass sie Computer kaputt macht... und die Computer sie (privat aber). Im Prinzip in einer toxischen Beziehung in der sie sich quasi gegenseitig hacken. Hin und wieder beschwert sie sich dann on- und offline lautstark darüber.\n",
+        "links": [],
+        "url": "https://events.ccc.de/congress/2026/hub/profile/c2275da6-c970-5985-bdee-45e700793863/"
+      },
+      {
+        "guid": "1fe6aa09-55df-5416-82ae-38ea6c8554d5",
+        "name": "Chiara Kristler / Malpractice",
+        "avatar": {
+          "url": "https://cfp.cccv.de/media/avatars/WMGKQN_ojbVM2R.webp"
+        },
+        "biography": "Chiara Kristler (b. 1998, IT/AT) is a Vienna-based media artist also studying Digital Arts under UBERMORGEN. After earning a Bachelor’s degree in Fashion and Textile Design at the University for Applied Arts and Design in Bologna, she worked as a graphic designer in both corporate and independent contexts. Her work has been exhibited at Schauraum MuseumsQuartier (Vienna), Studio Hanniball (Berlin), and the Museum of Modern Art Bologna.\n\nChiara Kristler (b. 1998, IT/AT) is one half of the Vienna based artist duo Malpractice together with Marcin Ratajczyk (b. 2002, PL). They construct functional systems — AI agents, live performances, films and interactive environments — to examine how human communication and societal structures adapt to algorithmic logic.\n",
+        "links": [],
+        "url": "https://events.ccc.de/congress/2026/hub/profile/1fe6aa09-55df-5416-82ae-38ea6c8554d5/"
+      },
+      {
+        "guid": "75bfd30f-7edf-5e84-88c0-17cdf3cbf1a1",
+        "name": "Marcin Ratajczyk / Malpractice",
+        "avatar": {
+          "url": "https://cfp.cccv.de/media/avatars/9KFENC_F0DHTz6.webp"
+        },
+        "biography": "Malpractice is a Vienna-based artist duo composed of Chiara Kristler (b. 1998, IT/AT) and Marcin Ratajczyk (b. 2002, PL). Their practice constructs functional systems to examine how human communication and societal structures adapt to algorithmic logic. Much of their work runs on a method they call prompted perspectives: a language model is given a worldview and made to run it continuously against live material, so that a way of seeing becomes something an audience can enter, test and leave.\n\nTheir works include Flynn (2025–ongoing), an AI agent admitted as a student to the University of Applied Arts Vienna; the interactive performance All Inclusive AI Hell Cruise (2026); the film Fatigue Archive (2025); and the AI opera Don't Be Such An Image (2025). Malpractice held a solo exhibition at Francisco Carolinum, Linz (2025–26), were nominated for the S+T+ARTS Prize 2026 and are Rauschenberg Residents at ZKM Karlsruhe (2026–27).\n\nMarcin Ratajczyk (b. 2002, Poznań, Poland) is a media artist based in Vienna currently studying Digital Arts under UBERMORGEN at the University of Applied Arts Vienna. His work has been shown at venues including Curators Lab (Poznań), Schauraum MuseumsQuartier (Vienna), and the 38th Chaos Computer Congress.\n",
+        "links": [],
+        "url": "https://events.ccc.de/congress/2026/hub/profile/75bfd30f-7edf-5e84-88c0-17cdf3cbf1a1/"
+      },
+      {
+        "guid": "3e6bb106-020f-5692-a8e9-4d563d29142d",
+        "name": "Max Schrems",
+        "biography": "Max is the chair of noyb.eu - a European non-profit organization working on the enforcement of the GDPR. noyb run more than 800 procedures against GDPR violations across Europe and has won major cases before the European Court of Justice. Max has a specific insight into the GDPR and the ways that Big Tech and large law firms use each word of the law to evade EU protections.\n",
+        "links": [],
+        "url": "https://events.ccc.de/congress/2026/hub/profile/3e6bb106-020f-5692-a8e9-4d563d29142d/"
+      },
+      {
+        "guid": "4b8efe5e-d281-5ec2-999b-423b7ce2780d",
+        "name": "tiamat",
+        "avatar": {
+          "url": "https://cfp.cccv.de/media/avatars/P3YCRC_rqMQp37.webp"
+        },
+        "biography": "tiamat ist IT-Projektleiterin und Betriebsratsvorsitzende bei einem Dienstleistungsunternehmen für den öffentlichen Sektor, aktiv im Arbeitskreis Netzpolitik des CCC HH und bei ver.di Nord. Sie träumt davon, dass der solidarische Antifaschismus Mensch für Mensch die Welt rettet.\n",
+        "links": [],
+        "url": "https://events.ccc.de/congress/2026/hub/profile/4b8efe5e-d281-5ec2-999b-423b7ce2780d/"
+      },
+      {
+        "guid": "c059ae0a-7014-567e-a54d-99b9c9d88a23",
+        "name": "Kae",
+        "avatar": {
+          "url": "https://cfp.cccv.de/media/avatars/R9ALQE_8Jvl9tR.webp"
+        },
+        "biography": "Independent security researcher and penetration tester based in Tokyo, known as BobDaHacker. Known for the FIFA hack, among others, my research covers API security, IoT/hardware hacking, cloud misconfigurations, and broadcast infrastructure, with published findings covered by TechCrunch, Dark Reading, BleepingComputer, Kaspersky, The Verge, Wired, Cybernews, and 404 Media. Read my work at pentester.ca.\n",
+        "links": [],
+        "url": "https://events.ccc.de/congress/2026/hub/profile/c059ae0a-7014-567e-a54d-99b9c9d88a23/"
+      }
+    ]
+  }
+}

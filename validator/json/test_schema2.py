@@ -262,3 +262,51 @@ def test_datetime_with_offset_is_valid(published, field, value):
 def test_datetime_without_offset_is_rejected(published, field, value):
     field(published)['start'] = value
     assert_invalid(published, 'does not match')
+
+
+# --- conference / room links -------------------------------------------------------
+
+@pytest.fixture
+def streaming():
+    return load('fahrplan-40c3-schedule2.json')
+
+
+def test_conference_links_are_valid(streaming):
+    types = {link['type'] for link in streaming['schedule']['conference']['links']}
+    assert {'BLOG', 'SCHEDULE', 'VOLUNTEER', 'MEDIA', 'SUPPORT'} <= types
+    assert_valid(streaming)
+
+
+def test_room_links_include_livestreams(streaming):
+    room = streaming['schedule']['conference']['rooms'][0]
+    types = {link['type'] for link in room['links']}
+    assert {'WEB', 'LIVESTREAM', 'VIDEO_STREAM', 'AUDIO_STREAM'} <= types
+    assert_valid(streaming)
+
+
+@pytest.mark.parametrize('kind', ['VIDEO_STREAM', 'AUDIO_STREAM'])
+def test_stream_link_requires_mime_type(streaming, kind):
+    link = next(link for link in streaming['schedule']['conference']['rooms'][0]['links'] if link['type'] == kind)
+    del link['mimeType']
+    assert_invalid(streaming, "'mimeType' is a required property")
+
+
+def test_web_link_may_omit_mime_type(streaming):
+    link = streaming['schedule']['conference']['rooms'][0]['links'][0]
+    assert link['type'] == 'WEB' and 'mimeType' not in link
+    assert_valid(streaming)
+
+
+def test_mime_type_must_look_like_a_media_type(streaming):
+    streaming['schedule']['conference']['rooms'][0]['links'][2]['mimeType'] = 'hls'
+    assert_invalid(streaming, 'does not match')
+
+
+def test_mime_type_may_carry_parameters(streaming):
+    streaming['schedule']['conference']['rooms'][0]['links'][2]['mimeType'] = 'application/vnd.apple.mpegurl; codecs="avc1.640028,mp4a.40.2"'
+    assert_valid(streaming)
+
+
+def test_unknown_room_property_is_still_rejected(streaming):
+    streaming['schedule']['conference']['rooms'][0]['streams'] = []
+    assert_invalid(streaming, "Additional properties are not allowed ('streams' was unexpected)")
