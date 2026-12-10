@@ -440,15 +440,20 @@
             { "const": "DELETED", "description": "Removed from the schedule for other reasons; consumers should hide it." }
           ]
         },
+        "flags": {
+          "type": "array",
+          "description": "Flags that apply to this event. Missing or empty means no flags are set. Consumers ignore flags they do not know. Further flags use the same UPPER_SNAKE_CASE format.",
+          "items": {
+            "type": "string",
+            "anyOf": [
+              { "const": "DO_NOT_RECORD", "description": "The speakers opted out of recording this event. A missing flag does not mean the event will be recorded: that depends on the room (`Room.features.recording`) and the conference. Corresponds to `do_not_record: true` in schedule.json v1 and `<recording><optout>true</optout></recording>` in schedule.xml." },
+              { "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$", "description": "Other flag, in UPPER_SNAKE_CASE." }
+            ]
+          },
+          "uniqueItems": true
+        },
         "meta": {
-          "$ref": "#/definitions/Meta",
-          "properties": {
-            "do_not_record": {
-              "description": "The speakers opted out of recording this event. Only present when they did, so the only allowed value is `true`; producers leave the key out otherwise. A missing key does not mean the event will be recorded: that depends on the room (`Room.features.recording`) and the conference. Corresponds to `do_not_record: true` in schedule.json v1 and `<recording><optout>true</optout></recording>` in schedule.xml.",
-              "type": "boolean",
-              "const": true
-            }
-          }
+          "$ref": "#/definitions/Meta"
         }
       },
       "required": [

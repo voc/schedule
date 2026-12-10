@@ -21,6 +21,9 @@ class Schedule(EventSourceInterface):
 
 T = TypeVar("T")
 
+# schedule2 event fields without equivalent in schedule.json v1 / schedule.xml
+SCHEDULE2_ONLY_FIELDS = ("meta", "flags")
+
 class Event[T = dict[str, Any]](Mapping):
     def __init__(self, data: dict[str, Any] = dict(), start: datetime|None = None, origin: EventSourceInterface|None = None, *,
                  guid: str|None = None, 
@@ -55,9 +58,9 @@ class Event[T = dict[str, Any]](Mapping):
 
         data |= kwargs
 
-        # schedule2: meta.do_not_record is only present when true, map it to the schedule1 field
-        # (meta itself is kept, so it survives merging, but is not part of schedule1 exports, see json())
-        if isinstance(data.get('meta'), dict) and data['meta'].get('do_not_record') is True and 'do_not_record' not in data:
+        # schedule2: map the DO_NOT_RECORD flag to the schedule1 field
+        # (flags and meta themselves are kept, so they survive merging, but are not part of schedule1 exports, see json())
+        if isinstance(data.get('flags'), list) and 'DO_NOT_RECORD' in data['flags'] and 'do_not_record' not in data:
             data['do_not_record'] = True
 
         # when being restored from single event file, we have to specially process the origin attribute
@@ -150,9 +153,9 @@ class Event[T = dict[str, Any]](Mapping):
         return self['url']
 
     def json(self):
-        # schedule.json v1 events do not allow additional properties, so the schedule2 meta object is left out
-        if 'meta' in self._event:
-            return {k: v for k, v in self._event.items() if k != 'meta'}
+        # schedule.json v1 events do not allow additional properties, so schedule2-only fields are left out
+        if any(k in self._event for k in SCHEDULE2_ONLY_FIELDS):
+            return {k: v for k, v in self._event.items() if k not in SCHEDULE2_ONLY_FIELDS}
         return self._event
 
     def graphql(self):
@@ -179,8 +182,8 @@ class Event[T = dict[str, Any]](Mapping):
             del r["videoDownloadUrl"]
         if "answers" in r:
             del r["answers"]
-        if "meta" in r:
-            del r["meta"]
+        for field in SCHEDULE2_ONLY_FIELDS:
+            r.pop(field, None)
         # fix wrong formatted links
         if "links" in r and len(r["links"]) > 0 and isinstance(r["links"][0], str):
             r["links"] = [{"url": url, "title": url} for url in r["links"]]
@@ -205,8 +208,8 @@ class Event[T = dict[str, Any]](Mapping):
             del r["recording"]
         if "do_not_record" in r:
             del r["do_not_record"]
-        if "meta" in r:
-            del r["meta"]
+        for field in SCHEDULE2_ONLY_FIELDS:
+            r.pop(field, None)
         if "video_download_url" in r:
             del r["video_download_url"]
         if "answers" in r:

@@ -231,15 +231,28 @@ def test_unknown_event_field_outside_meta_is_still_rejected(published):
     assert_invalid(published, 'Additional properties are not allowed')
 
 
-def test_do_not_record_true_is_valid(published):
-    published['schedule']['events'][0]['meta'] = {'do_not_record': True}
+# --- flags --------------------------------------------------------------------------
+
+@pytest.mark.parametrize('flags', [[], ['DO_NOT_RECORD'], ['DO_NOT_RECORD', 'DO_NOT_STREAM'], ['FOO2']])
+def test_flags_are_valid(published, flags):
+    published['schedule']['events'][0]['flags'] = flags
     assert_valid(published)
 
 
-@pytest.mark.parametrize('value', [False, None, 'true'])
-def test_do_not_record_only_allows_true(published, value):
-    published['schedule']['events'][0]['meta'] = {'do_not_record': value}
-    assert_invalid(published, 'True was expected')
+@pytest.mark.parametrize('flag', ['do_not_record', 'Do_Not_Record', 'DO-NOT-RECORD', '_FOO', 'FOO_', ''])
+def test_flags_must_be_upper_snake_case(published, flag):
+    published['schedule']['events'][0]['flags'] = [flag]
+    assert_invalid(published, 'is not valid under any of the given schemas')
+
+
+def test_flags_must_be_unique(published):
+    published['schedule']['events'][0]['flags'] = ['DO_NOT_RECORD', 'DO_NOT_RECORD']
+    assert_invalid(published, 'non-unique elements')
+
+
+def test_flags_must_be_an_array(published):
+    published['schedule']['events'][0]['flags'] = 'DO_NOT_RECORD'
+    assert_invalid(published, "is not of type 'array'")
 
 
 # --- start / end / duration --------------------------------------------------------
