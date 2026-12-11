@@ -208,6 +208,53 @@ def test_unknown_event_state_is_rejected(published):
     assert_invalid(published, "'FOO' is not valid under any of the given schemas")
 
 
+# --- meta ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize('obj', [
+    lambda d: d['schedule']['conference'],
+    lambda d: d['schedule']['events'][0],
+    lambda d: d['schedule']['events'][0]['participants'][0],
+    lambda d: d['schedule']['persons'][0],
+], ids=['conference', 'event', 'participant', 'person'])
+def test_meta_accepts_any_keys(published, obj):
+    obj(published)['meta'] = {'pretalx': {'answers': [1, 2]}, 'foo': 'bar'}
+    assert_valid(published)
+
+
+def test_meta_must_be_an_object(published):
+    published['schedule']['events'][0]['meta'] = ['foo']
+    assert_invalid(published, "is not of type 'object'")
+
+
+def test_unknown_event_field_outside_meta_is_still_rejected(published):
+    published['schedule']['events'][0]['foo'] = 'bar'
+    assert_invalid(published, 'Additional properties are not allowed')
+
+
+# --- flags --------------------------------------------------------------------------
+
+@pytest.mark.parametrize('flags', [[], ['DO_NOT_RECORD'], ['DO_NOT_RECORD', 'DO_NOT_STREAM'], ['FOO2']])
+def test_flags_are_valid(published, flags):
+    published['schedule']['events'][0]['flags'] = flags
+    assert_valid(published)
+
+
+@pytest.mark.parametrize('flag', ['do_not_record', 'Do_Not_Record', 'DO-NOT-RECORD', '_FOO', 'FOO_', ''])
+def test_flags_must_be_upper_snake_case(published, flag):
+    published['schedule']['events'][0]['flags'] = [flag]
+    assert_invalid(published, 'is not valid under any of the given schemas')
+
+
+def test_flags_must_be_unique(published):
+    published['schedule']['events'][0]['flags'] = ['DO_NOT_RECORD', 'DO_NOT_RECORD']
+    assert_invalid(published, 'non-unique elements')
+
+
+def test_flags_must_be_an_array(published):
+    published['schedule']['events'][0]['flags'] = 'DO_NOT_RECORD'
+    assert_invalid(published, "is not of type 'array'")
+
+
 # --- start / end / duration --------------------------------------------------------
 
 def test_duration_with_start_and_end_is_rejected(published):

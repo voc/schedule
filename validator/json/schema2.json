@@ -291,8 +291,7 @@
           }
         },
         "meta": {
-          "type": "object",
-          "additionalProperties": true
+          "$ref": "#/definitions/Meta"
         },
         "days": {
           "type": "array",
@@ -440,6 +439,21 @@
             { "const": "CANCELED", "description": "Was scheduled, but will not take place. Schedule consumers should still display it, but strike through the event." },
             { "const": "DELETED", "description": "Removed from the schedule for other reasons; consumers should hide it." }
           ]
+        },
+        "flags": {
+          "type": "array",
+          "description": "Flags that apply to this event. Missing or empty means no flags are set. Consumers ignore flags they do not know. Further flags use the same UPPER_SNAKE_CASE format.",
+          "items": {
+            "type": "string",
+            "anyOf": [
+              { "const": "DO_NOT_RECORD", "description": "The speakers opted out of recording this event. A missing flag does not mean the event will be recorded: that depends on the room (`Room.features.recording`) and the conference. Corresponds to `do_not_record: true` in schedule.json v1 and `<recording><optout>true</optout></recording>` in schedule.xml." },
+              { "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$", "description": "Other flag, in UPPER_SNAKE_CASE." }
+            ]
+          },
+          "uniqueItems": true
+        },
+        "meta": {
+          "$ref": "#/definitions/Meta"
         }
       },
       "required": [
@@ -498,6 +512,9 @@
           "type": "string",
           "format": "uuid",
           "description": "Person UUID, if not available it can be generated from email address via uuid5(NS_URL, 'acct:user@domain.tld') or random uuid4() if email not available"
+        },
+        "meta": {
+          "$ref": "#/definitions/Meta"
         }
       },
       "required": ["name"]
@@ -587,9 +604,18 @@
           "items": {
             "$ref": "#/definitions/Reference"
           }
+        },
+        "meta": {
+          "$ref": "#/definitions/Meta"
         }
       },
       "required": ["name", "guid"]
+    },
+    "Meta": {
+      "title": "Additional data",
+      "description": "Optional, open object for data the schema does not model (yet), see docs/adr/0005-extensibility.md. Consumers may ignore it. Data that more than one producer or consumer needs should be proposed as a core field.",
+      "type": "object",
+      "additionalProperties": true
     },
     "RoomGrouping": {
       "type": "object",
