@@ -22,7 +22,8 @@
         "participants": [
           {"name": "bleeptrack", "role": "SPEAKER", "code": "SJKJXL", "guid": "9d75af19-5fc0-5f5b-afec-b1f1e4aa52a4"}
         ],
-        "url": "https://cfp.cccv.de/39c3/talk/37CQQE/"
+        "url": "https://cfp.cccv.de/39c3/talk/37CQQE/",
+        "flags": [ "DO_NOT_RECORD" ]
       },
       {
         "type": "TALK",
