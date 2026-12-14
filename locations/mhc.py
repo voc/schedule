@@ -1,23 +1,42 @@
-from urllib.parse import urlencode
 from dataclasses import dataclass, field, replace
 from typing import ClassVar
 
 from voc import Room, Location
 
-HMC_HALL_INFO_URL = "https://www.hamburg-messe.de/venues/messegelaende/hallendaten-auf-einen-blick/halleninfos-detail"
+HMC_HALL_INFO_URL = "https://www.hamburg-messe.de/locations/messegelaende/hallenuebersicht/halleninfos-detail/"
+
+# Slug of each hall info page per HMC location id. HMC relaunched its site in December 2026:
+# the old /venues/…/halleninfos-detail?tx_hmclocations_hallviewshow[location]=<id> pages now
+# redirect to http:// without the hall. Most new slugs end in the id, but not all (A1–A4, B1 EG),
+# so they can't be derived. Checked 2026-12-14, all 200.
+HMC_HALL_SLUGS = {
+    1: "halle-a1",
+    2: "halle-a2",
+    3: "halle-a3",
+    4: "halle-a4",
+    5: "halle-b1-eg",
+    6: "halle-b1-og-6",
+    7: "halle-b2-eg-7",
+    8: "halle-b2-og-8",
+    9: "halle-b3-eg-9",
+    10: "halle-b3-og-10",
+    11: "halle-b4-eg-11",
+    12: "halle-b4-og-12",
+    13: "halle-b5-13",
+    14: "halle-b6-14",
+    15: "halle-b7-15",
+    16: "foyer-ost-eg-16",
+    17: "foyer-ost-og-17",
+    20: "eingang-mitte-eg-20",
+    21: "eingang-mitte-og-21",
+}
 
 
-def hmc_hall_url(location_id: int) -> str:
-    """Return the Hamburg Messe und Congress hall info page URL for a TYPO3 location id.
-
-    The site's cHash parameter is omitted: it is a server-side TYPO3 checksum, the
-    page renders the same without it, and a stale/wrong cHash returns 404.
-    """
-    return HMC_HALL_INFO_URL + "?" + urlencode({
-        "tx_hmclocations_hallviewshow[action]": "show",
-        "tx_hmclocations_hallviewshow[controller]": "Hall",
-        "tx_hmclocations_hallviewshow[location]": location_id,
-    })
+def hmc_hall_url(location_id: int) -> str | None:
+    """Return the Hamburg Messe und Congress hall info page URL for an HMC location id,
+    None if no page is known for it."""
+    slug = HMC_HALL_SLUGS.get(location_id)
+    return HMC_HALL_INFO_URL + slug if slug else None
 
 
 @dataclass(frozen=True)
@@ -87,7 +106,7 @@ class MHC(Location):
     longitude = 9.9845   # TODO: verify
     address = "Messeplatz 1, 20357 Hamburg, Germany"
     website = "https://www.hamburg-messe.de/"
-    uri = "https://www.hamburg-messe.de/venues/messegelaende/"
+    uri = "https://www.hamburg-messe.de/locations/messegelaende/"
 
     # HMC location ids per floor from the HMC column of https://wiki.cccv.de/events/40c3/raeume/public-raeume
     # c3nav slugs from https://40c3.c3nav.de/api/v2/mapdata/spaces/ (via cad.test.c3voc.de)
