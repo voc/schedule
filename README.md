@@ -2,13 +2,18 @@
 
 Mono-Repo with various scripts and a library to generate, convert and validate [schedule files](https://c3voc.de/wiki/schedule) for events which use the [frab conference system][frab-website], [pretalx](https://github.com/pretalx/pretalx), or every other system able to generate schedule.json or CSV files in the correct format.`
 
+See branch
+- `develop` for ongoing `schedule2` development
+- `schedule2-beta` for current beta-X schema
+- …
+
 ## Schedule formats and validator
 
 The specs for the schedule formats live in [`validator/`](validator/):
 
 | Format                                         | Spec                                                               | Validate with                                                                    |
 | ---------------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| schedule.json v2 (`schedule2`) | [`validator/json/schema2.json`](validator/json/schema2.json)       | `check-jsonschema --schemafile validator/json/schema2.json <file>`               |
+| schedule.json v2 (`schedule2`)                 | [`validator/json/schema2.json`](validator/json/schema2.json)       | `check-jsonschema --schemafile validator/json/schema2.json <file>`               |
 | schedule.json v1                               | [`validator/json/schema.json`](validator/json/schema.json)         | `check-jsonschema --schemafile validator/json/schema.json <file>`                |
 | schedule.xml                                   | [`validator/xsd/schedule.xml.xsd`](validator/xsd/schedule.xml.xsd) | `validator/xsd/validate_schedule_xml.sh <url-or-file>` (needs `xmllint`, `curl`) |
 
