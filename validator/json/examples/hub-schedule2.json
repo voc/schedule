@@ -26,6 +26,13 @@
         ]
       },
       "languages": ["en", "de"],
+      "links": [
+        {
+          "type": "INTERPRETATION",
+          "title": "c3lingo audio relay",
+          "url": "https://audio.c3lingo.org/"
+        }
+      ],
       "organizer": {
         "name": "CCC",
         "title": "Chaos Computer Club e.V.",
@@ -258,6 +265,7 @@
         "title": "38C3: Opening Ceremony",
         "subtitle": null,
         "languages": ["en"],
+        "interpretations": ["de", "pt-BR"],
         "track": {
           "slug": "ccc"
         },

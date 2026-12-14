@@ -189,6 +189,21 @@ def test_draft_event_may_omit_languages(draft):
     assert_valid(draft)
 
 
+def test_interpretations_may_be_null(published):
+    published['schedule']['events'][0]['interpretations'] = None
+    assert_valid(published)
+
+
+def test_interpretations_must_be_language_tags(published):
+    published['schedule']['events'][0]['interpretations'] = ['Deutsch']
+    assert_invalid(published, "does not match")
+
+
+def test_interpretations_must_be_unique(published):
+    published['schedule']['events'][0]['interpretations'] = ['de', 'de']
+    assert_invalid(published, 'has non-unique elements')
+
+
 # --- meta events -----------------------------------------------------------------
 
 def test_meta_event_in_published_schedule_needs_no_links_or_room(published):
