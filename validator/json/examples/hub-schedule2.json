@@ -280,7 +280,10 @@
         "links": [
           { "url": "https://example.net/", "title": "foo bar" },
           { "type": "ORIGIN", "url": "https://fahrplan.events.ccc.de/congress/2024/fahrplan/talk/HQCCYH/"},
-          { "type": "FEEDBACK", "url": "https://fahrplan.events.ccc.de/congress/2024/fahrplan/talk/HQCCYH/feedback/" }
+          { "type": "FEEDBACK", "url": "https://fahrplan.events.ccc.de/congress/2024/fahrplan/talk/HQCCYH/feedback/" },
+          { "type": "AUDIO_STREAM", "url": "https://audio.c3lingo.org/#Saal_1", "title": "Audio (original)", "mimeType": "text/html" },
+          { "type": "INTERPRETATION", "url": "https://audio.c3lingo.org/#Saal_1_1_DE_EN", "title": "Audio (de)" },
+          { "type": "INTERPRETATION", "url": "https://audio.c3lingo.org/#Saal_1_2_Third", "title": "Audio (pt-BR)" }
         ],
         "attachments": [
           { "type": "SLIDES", "url": "https://example.net/foo/bar/1235.pdf" }
