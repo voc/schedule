@@ -130,6 +130,13 @@
           "type": "string",
           "format": "uri"
         },
+        "links": {
+          "description": "External links related to the conference as a whole",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Reference"
+          }
+        },
         "tracks": {
           "type": "array",
           "items": {
@@ -282,6 +289,15 @@
         "language": {
           "type": ["string", "null"],
           "examples": ["en", "de", "cs", "ab"]
+        },
+        "interpretations": {
+          "description": "Languages this event is interpreted into in real time, e.g. by c3lingo. Does not include the spoken language, which is `language`.",
+          "type": ["array", "null"],
+          "items": {
+            "type": "string",
+            "examples": ["de", "en", "pt-BR"]
+          },
+          "uniqueItems": true
         },
         "abstract": {
           "type":  ["string", "null"]
@@ -471,6 +487,13 @@
           "type": "string",
           "format": "uri"
         },
+        "links": {
+          "description": "External links related to this room, e.g. a room-specific streaming or interpretation/audio-relay URL.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Reference"
+          }
+        },
         "features" :{
           "$ref": "#/definitions/RoomFeatures"
         },
@@ -521,7 +544,8 @@
             "article",
             "media",
             "related",
-            "activitypub"
+            "activitypub",
+            "interpretation"
           ]
         },
         "url": {
