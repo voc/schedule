@@ -67,6 +67,7 @@ Clients consuming this format include
                 <xs:element type="color"            name="color" minOccurs="0"/>
 
                 <xs:element type="track" name="track" minOccurs="0" maxOccurs="unbounded"/>
+                <xs:element type="links" name="links" minOccurs="0" maxOccurs="1"/>
               </xs:choice>
 
             </xs:sequence>
@@ -228,12 +229,30 @@ Clients consuming this format include
   </xs:simpleType>
 
   <xs:complexType name="recording">
+    <!-- xs:all: each element at most once, in any order; license and optout are required -->
     <xs:all>
       <xs:element type="xs:string"  name="license"/>
       <xs:element type="xs:boolean" name="optout"/>
       <xs:element type="httpURI" name="url" minOccurs="0"/>
       <xs:element type="httpURI" name="link" minOccurs="0"/>
+      <!-- audio channels are wrapped in <audios>, as XSD 1.0 does not allow repeated elements inside xs:all -->
+      <xs:element type="audios" name="audios" minOccurs="0"/>
     </xs:all>
+  </xs:complexType>
+
+  <xs:complexType name="audios">
+    <xs:sequence>
+      <!-- one entry per audio channel of this event: the original/floor audio and real-time interpretations, e.g. via c3lingo -->
+      <xs:element type="audio" name="audio" minOccurs="1" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="audio">
+    <xs:attribute type="audioChannelType" name="type" use="required"/>
+    <!-- BCP47 language tag, e.g. `en`, `de`, `pt-BR`; may be omitted for type `original`, then the event's `language` applies -->
+    <xs:attribute type="xs:language" name="language" use="optional"/>
+    <!-- identifier/fragment to be resolved against the conference's `interpretation` link, or an MP4 container metadata, e.g. `#Saal_1_1` -->
+    <xs:attribute type="xs:string" name="ref" use="optional"/>
   </xs:complexType>
 
   <xs:complexType name="persons">
@@ -281,6 +300,15 @@ Clients consuming this format include
       </xs:element>
     </xs:sequence>
   </xs:complexType>
+
+  <xs:simpleType name="audioChannelType">
+    <xs:restriction base="xs:string">
+      <!-- original: language actually spoken on stage/by the speaker(s) -->
+      <xs:enumeration value="original"/>
+      <!-- interpretation: real-time interpretation into another language -->
+      <xs:enumeration value="interpretation"/>
+    </xs:restriction>
+  </xs:simpleType>
 
   <xs:complexType name="track">
     <xs:simpleContent>
