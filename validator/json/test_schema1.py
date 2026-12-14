@@ -194,6 +194,16 @@ def test_localized_room_description_is_allowed(doc):
     assert_valid(doc)
 
 
+def test_room_links_are_allowed(doc):
+    conference(doc)['rooms'][0]['links'] = [{'type': 'interpretation', 'url': 'https://audio.c3lingo.org/#Saal_1'}]
+    assert_valid(doc)
+
+
+def test_room_links_use_reference(doc):
+    conference(doc)['rooms'][0]['links'] = [{'type': 'interpretation'}]
+    assert_invalid(doc, "'url' is a required property")
+
+
 # --- events ----------------------------------------------------------------------
 
 @pytest.mark.parametrize('field', SCHEMA['definitions']['Event']['required'])
@@ -263,3 +273,35 @@ def test_link_type_must_be_known(doc):
 def test_unknown_link_property_is_rejected(doc):
     event(doc)['links'] = [{'url': 'https://example.org/', 'foo': 1}]
     assert_invalid(doc, 'Additional properties are not allowed')
+
+
+def test_conference_links_are_allowed(doc):
+    conference(doc)['links'] = [{'type': 'interpretation', 'title': 'c3lingo audio relay', 'url': 'https://audio.c3lingo.org/'}]
+    assert_valid(doc)
+
+
+def test_conference_links_use_reference(doc):
+    conference(doc)['links'] = [{'title': 'c3lingo audio relay'}]
+    assert_invalid(doc, "'url' is a required property")
+
+
+# --- interpretations -------------------------------------------------------------
+
+def test_event_interpretations_are_valid(doc):
+    event(doc)['interpretations'] = ['de', 'pt-BR']
+    assert_valid(doc)
+
+
+def test_event_interpretations_are_nullable(doc):
+    event(doc)['interpretations'] = None
+    assert_valid(doc)
+
+
+def test_event_interpretations_must_be_strings(doc):
+    event(doc)['interpretations'] = [{'language': 'de'}]
+    assert_invalid(doc, "is not of type 'string'")
+
+
+def test_event_interpretations_must_be_unique(doc):
+    event(doc)['interpretations'] = ['de', 'de']
+    assert_invalid(doc, 'has non-unique elements')
