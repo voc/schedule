@@ -286,6 +286,9 @@
                     "format": "color"
                   }
                 }
+              },
+              "meta": {
+                "$ref": "#/definitions/Meta"
               }
             },
             "required": ["name", "slug"]
@@ -577,6 +580,9 @@
         "room": {
           "$TODO": "should we allow multiple rooms for meta events?",  
           "$ref": "#/definitions/RoomReference"
+        },
+        "meta": {
+          "$ref": "#/definitions/Meta"
         }
       }
     },
@@ -712,6 +718,9 @@
             { "$ref": "#/definitions/RoomReference" },
             { "$ref": "#/definitions/RoomGrouping" }
           ]
+        },
+        "meta": {
+          "$ref": "#/definitions/Meta"
         }
       },
       "required": ["name", "guid"]
