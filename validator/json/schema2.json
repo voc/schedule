@@ -732,7 +732,7 @@
     "Slug": {
       "description": "A permanent, URL-friendly identifier for an object in the context of this conference.",
       "type": "string",
-      "pattern": "^[a-z0-9_-]+[a-z0-9]$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*[a-z0-9]$"
     },
     "GeoJSON": {
       "title": "GeoJSON",

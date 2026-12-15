@@ -220,6 +220,8 @@ def test_event_nullable_fields(doc, field):
     ('duration', 'PT30M'),
     ('slug', 'Has-Uppercase'),
     ('slug', 'trailing-dash-'),
+    ('slug', '-leading-dash'),
+    ('slug', '_leading-underscore'),
 ])
 def test_event_field_patterns(doc, field, value):
     event(doc)[field] = value
