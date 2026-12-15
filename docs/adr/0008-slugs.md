@@ -2,7 +2,7 @@
 
 - Status: Proposed
 - Date: 2026-12-15
-- Issue: <link to PR>
+- Issue: https://github.com/voc/schedule/pull/201
 
 ## Context
 
