@@ -410,24 +410,35 @@ def test_unknown_room_property_is_still_rejected(streaming):
     assert_invalid(streaming, "Additional properties are not allowed ('streams' was unexpected)")
 
 
-def test_link_language_is_allowed(streaming):
+def test_link_languages_are_allowed(streaming):
     link = next(link for link in streaming['schedule']['conference']['rooms'][0]['links'] if link['type'] == 'AUDIO_STREAM')
-    link['language'] = 'pt-BR'
+    link['languages'] = ['pt-BR']
     assert_valid(streaming)
 
 
-@pytest.mark.parametrize('value', ['en-US, de, es', 'en-US,de,es', 'de'])
-def test_link_language_may_list_several_languages(streaming, value):
-    streaming['schedule']['conference']['rooms'][0]['links'][0]['language'] = value
+@pytest.mark.parametrize('value', [['en-US', 'de', 'es'], ['de'], None])
+def test_link_languages_may_list_several_languages_or_be_null(streaming, value):
+    streaming['schedule']['conference']['rooms'][0]['links'][0]['languages'] = value
     assert_valid(streaming)
 
 
-@pytest.mark.parametrize('value', ['en-US;de;es', 'de;q=0.9', 'de,', 'de, German'])
-def test_link_language_list_must_be_comma_separated_tags(streaming, value):
-    streaming['schedule']['conference']['rooms'][0]['links'][0]['language'] = value
+@pytest.mark.parametrize('value, message', [
+    ('de', "is not of type 'array', 'null'"),
+    ('en-US, de, es', "is not of type 'array', 'null'"),
+    ([], 'should be non-empty'),
+    (['de', 'de'], 'has non-unique elements'),
+])
+def test_link_languages_must_be_a_non_empty_unique_list(streaming, value, message):
+    streaming['schedule']['conference']['rooms'][0]['links'][0]['languages'] = value
+    assert_invalid(streaming, message)
+
+
+@pytest.mark.parametrize('value', ['German', 'EN', 'de;q=0.9'])
+def test_link_languages_must_be_bcp47(streaming, value):
+    streaming['schedule']['conference']['rooms'][0]['links'][0]['languages'] = [value]
     assert_invalid(streaming, 'does not match')
 
 
-def test_link_language_must_be_bcp47(streaming):
-    streaming['schedule']['conference']['rooms'][0]['links'][0]['language'] = 'German'
-    assert_invalid(streaming, 'does not match')
+def test_link_singular_language_is_rejected(streaming):
+    streaming['schedule']['conference']['rooms'][0]['links'][0]['language'] = 'de'
+    assert_invalid(streaming, "Additional properties are not allowed ('language' was unexpected)")
