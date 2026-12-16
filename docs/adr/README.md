@@ -22,3 +22,4 @@ They are meant for implementers of producers and consumers (pretalx, hub, frab, 
 | [0004](0004-publishing-schema-versions.md) | Publishing schema versions | Proposed |
 | [0005](0005-extensibility.md) | Extensibility of schedule2 | Proposed |
 | [0006](0006-conference-start-and-end.md) | Conference start and end | Proposed |
+| [0007](0007-markdown-as-default-text-format.md) | Markdown as default text format in schedule2 | Proposed |
