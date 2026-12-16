@@ -137,7 +137,8 @@ Clients consuming this format include
       <!-- logo is the path or URL to an image, we use httpURI as type here as apps prefer full URLs now -->
       <xs:element type="emptyOrURI" name="logo" minOccurs="0" />
       <xs:element type="persons" name="persons" minOccurs="0"/>
-      <xs:element type="xs:string" name="language" minOccurs="0"/>
+      <!-- language(s) spoken on stage, e.g. `en` or `de, en` -->
+      <xs:element type="mixedLanguage" name="language" minOccurs="0"/>
       <xs:element type="xs:string" name="description" minOccurs="0"/>
       <xs:element type="recording" name="recording" minOccurs="0"/>
       <xs:element type="links" name="links" minOccurs="0"/>
@@ -249,8 +250,8 @@ Clients consuming this format include
 
   <xs:complexType name="audio">
     <xs:attribute type="audioChannelType" name="type" use="required"/>
-    <!-- BCP47 language tag, e.g. `en`, `de`, `pt-BR`; may be omitted for type `original`, then the event's `language` applies -->
-    <xs:attribute type="xs:language" name="language" use="optional"/>
+    <!-- BCP47 language tag(s), e.g. `en`, `de`, `pt-BR`; may be omitted for type `original`, then the event's `language` applies -->
+    <xs:attribute type="mixedLanguage" name="language" use="optional"/>
     <!-- identifier/fragment to be resolved against the conference's `interpretation` link, or an MP4 container metadata, e.g. `#Saal_1_1` -->
     <xs:attribute type="xs:string" name="ref" use="optional"/>
   </xs:complexType>
@@ -279,6 +280,8 @@ Clients consuming this format include
               <xs:attribute type="xs:string" name="href"/>
               <xs:attribute type="xs:string" name="type"/>    
               <xs:attribute type="xs:string" name="service"/>  
+              <!-- BCP47 language tag(s) of the linked resource, e.g. of an interpretation audio stream; several are comma-separated, e.g. "en-US, de, es" -->
+              <xs:attribute type="mixedLanguage" name="language" use="optional"/>
             </xs:extension>
           </xs:simpleContent>
         </xs:complexType>
@@ -300,6 +303,13 @@ Clients consuming this format include
       </xs:element>
     </xs:sequence>
   </xs:complexType>
+
+  <!-- one or more BCP47 language tags, comma-separated like the HTTP Accept-Language header (RFC 9110) without quality values -->
+  <xs:simpleType name="mixedLanguage">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[a-zA-Z]{1,8}(-[a-zA-Z0-9]{1,8})*( *, *[a-zA-Z]{1,8}(-[a-zA-Z0-9]{1,8})*)*"/>
+    </xs:restriction>
+  </xs:simpleType>
 
   <xs:simpleType name="audioChannelType">
     <xs:restriction base="xs:string">

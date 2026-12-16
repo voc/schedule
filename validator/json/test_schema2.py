@@ -9,6 +9,7 @@ Run: ./test_schema2.py (needs uv), or: pip install pytest jsonschema && pytest v
 """
 import copy
 import json
+import re
 import urllib.request
 from functools import cache
 from pathlib import Path
@@ -33,13 +34,23 @@ REGISTRY = Registry(retrieve=retrieve)
 VALIDATOR = jsonschema.Draft202012Validator(SCHEMA, registry=REGISTRY, format_checker=jsonschema.Draft202012Validator.FORMAT_CHECKER)
 
 
+# a JSON string (kept as is) or a // or /* */ comment (removed); strings come first, so `//` in URLs is kept
+JSONC_TOKEN = re.compile(r'("(?:[^"\\]|\\.)*")|//[^\n]*|/\*.*?\*/', re.DOTALL)
+
+
+def strip_comments(text):
+    """Turn JSONC (JSON with // and /* */ comments) into plain JSON."""
+    return JSONC_TOKEN.sub(lambda m: m.group(1) or '', text)
+
+
 def load(name):
-    return json.loads((HERE / 'examples' / name).read_text())
+    text = (HERE / 'examples' / name).read_text()
+    return json.loads(strip_comments(text) if name.endswith('.jsonc') else text)
 
 
 @pytest.fixture
 def published():
-    return load('hub-schedule2.json')
+    return load('hub-schedule2.jsonc')
 
 
 @pytest.fixture
@@ -67,11 +78,16 @@ def assert_invalid(doc, expected):
     assert any(expected in m for m in msgs), f'{expected!r} not in:\n' + '\n'.join(m[:200] for m in msgs)
 
 
+def test_strip_comments_keeps_strings():
+    text = '{"url": "https://example.org/a/*b*/", // line\n /* block\n */ "t": "say \\"//\\""}'
+    assert json.loads(strip_comments(text)) == {'url': 'https://example.org/a/*b*/', 't': 'say "//"'}
+
+
 def test_schema_is_valid_draft2020_12():
     jsonschema.Draft202012Validator.check_schema(SCHEMA)
 
 
-@pytest.mark.parametrize('name', sorted(p.name for p in (HERE / 'examples').glob('*-schedule2.json')))
+@pytest.mark.parametrize('name', sorted(p.name for p in (HERE / 'examples').glob('*-schedule2.json*')))
 def test_examples_are_valid(name):
     assert_valid(load(name))
 
@@ -392,3 +408,26 @@ def test_mime_type_may_carry_parameters(streaming):
 def test_unknown_room_property_is_still_rejected(streaming):
     streaming['schedule']['conference']['rooms'][0]['streams'] = []
     assert_invalid(streaming, "Additional properties are not allowed ('streams' was unexpected)")
+
+
+def test_link_language_is_allowed(streaming):
+    link = next(link for link in streaming['schedule']['conference']['rooms'][0]['links'] if link['type'] == 'AUDIO_STREAM')
+    link['language'] = 'pt-BR'
+    assert_valid(streaming)
+
+
+@pytest.mark.parametrize('value', ['en-US, de, es', 'en-US,de,es', 'de'])
+def test_link_language_may_list_several_languages(streaming, value):
+    streaming['schedule']['conference']['rooms'][0]['links'][0]['language'] = value
+    assert_valid(streaming)
+
+
+@pytest.mark.parametrize('value', ['en-US;de;es', 'de;q=0.9', 'de,', 'de, German'])
+def test_link_language_list_must_be_comma_separated_tags(streaming, value):
+    streaming['schedule']['conference']['rooms'][0]['links'][0]['language'] = value
+    assert_invalid(streaming, 'does not match')
+
+
+def test_link_language_must_be_bcp47(streaming):
+    streaming['schedule']['conference']['rooms'][0]['links'][0]['language'] = 'German'
+    assert_invalid(streaming, 'does not match')

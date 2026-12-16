@@ -798,6 +798,13 @@
       "examples": ["en", "de", "pt-BR", "zh-Hans", "es-419", "gsg"],
       "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-[A-Za-z0-9]{1,8})*$"
     },
+    "MixedLanguage": {
+      "title": "List of BCP47 language tags",
+      "description": "One or more BCP47 language tags, comma-separated and ordered by relevance, like the HTTP Accept-Language header (RFC 9110) without quality values (`;q=`). Each tag follows `Language`.",
+      "type": "string",
+      "examples": ["de", "pt-BR", "en-US, de, es"],
+      "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-[A-Za-z0-9]{1,8})*(\\s*,\\s*[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-[A-Za-z0-9]{1,8})*)*$"
+    },
     "Slug": {
       "description": "A permanent, URL-friendly identifier for an object in the context of this conference.",
       "type": "string",
@@ -859,6 +866,10 @@
           "type": "string",
           "pattern": "^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+(\\s*;.*)?$",
           "examples": ["application/vnd.apple.mpegurl", "application/dash+xml", "video/webm", "audio/mpeg"]
+        },
+        "language": {
+          "description": "Language(s) of the linked resource, e.g. the target language of an INTERPRETATION link, or the languages of the floor audio or of the slides.",
+          "$ref": "#/definitions/MixedLanguage"
         }
       },
       "required": ["url"],
