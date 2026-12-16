@@ -36,7 +36,7 @@
           <license>CC BY 4.0</license>
           <optout>false</optout>
           <audios>
-            <!-- original audio has the same language(s) as the event -->
+            <!-- original audio has the same language as the event -->
             <audio language="en" type="original" ref="#Room_0_Floor" />
             <audio language="de" type="interpretation" ref="#Room_1_DE_EN" />
             <audio language="pt-BR" type="interpretation" ref="#Room_2_Third" />
