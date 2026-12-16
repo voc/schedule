@@ -183,6 +183,24 @@ day = schedule.day(1)
 day_1_events = [e for e in schedule.events() if day.start <= e.start < day.end]
 ```
 
+### Exporting schedule2.json
+
+```python
+from voc import Schedule
+from voc.schedule2 import Schedule2
+
+schedule = Schedule.from_file("schedule.json")
+
+# Wrap a (schedule.json v1) schedule to export it as schedule2.json, writes schedule.schedule2.json
+schedule2 = Schedule2.from_schedule(schedule)
+schedule2.export("schedule")
+
+# or get the schedule2 document as dict
+doc = schedule2.json()
+```
+
+The export follows [schema2.json](https://github.com/voc/schedule/blob/develop/validator/json/schema2.json): event types, link types, language tags (BCP47), slugs and short codes are normalized, all times get a UTC offset, breaks become `BREAK` meta events, `do_not_record` becomes the `DO_NOT_RECORD` flag and `meta` objects are passed through.
+
 
 ## API Reference
 
@@ -200,6 +218,14 @@ The main schedule container that holds conference metadata, days, rooms, and eve
 - `add_event(event)` - Add an event to the schedule
 - `add_rooms(rooms)` - Add rooms to the schedule
 - `export(filename)` - Export to `.json`, `.xml`, or both when given a prefix; XML is validated if possible
+
+#### Schedule2
+
+`Schedule` subclass which exports the schedule2.json format.
+
+- `Schedule2.from_schedule(schedule)` - Wrap an existing schedule
+- `json()` - schedule2 document as dict
+- `export(prefix_or_target)` - Export to `<prefix>.schedule2.json` or the given `.json` file
 
 
 #### Event
