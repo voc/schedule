@@ -78,8 +78,8 @@ The fields in question, all [`LocalizableString`](../../validator/json/schema2.j
 - Plain-text consumers (tracker, release metadata, YouTube, `og:description`) must convert
   Markdown to text themselves. This should be one shared, documented conversion, e.g. in
   voctopublish or in `voc/`.
-- Sub-variant A2: the abstract is restricted to **inline** Markdown (links, emphasis, code; no
-  headings, lists or blocks), so it degrades well to one paragraph of text.
+- Sub-variant A2: the abstract is restricted to **inline** Markdown and paragraphs (links,
+  emphasis, code; no headings, lists or other blocks), so it degrades well to plain text.
 
 ### B. Markdown only in description and biography; abstract stays plain text
 
@@ -123,21 +123,24 @@ Like A, but a producer may declare a different format per document or field, e.g
 
 Proposed: **option A2**.
 
-- `Event.abstract` is Markdown restricted to **inline** syntax: emphasis, strong emphasis, code
-  spans, links, autolinks and backslash escapes (CommonMark "inlines", flavour per
-  [ADR 0003](0003-markup-in-descriptions.md)). It is a single paragraph: no blank lines, no
-  headings, lists, block quotes, code blocks, tables or thematic breaks, and no images.
+- `Event.abstract` is Markdown restricted to **paragraphs and inline syntax**: emphasis, strong
+  emphasis, code spans, links, autolinks and backslash escapes (CommonMark "inlines", flavour per
+  [ADR 0003](0003-markup-in-descriptions.md)). Paragraphs are separated by a blank line. No
+  headings, lists, block quotes, code blocks, tables or thematic breaks, no images, and no HTML.
+  In the CRS tracker, only 3 of 818 Congress abstracts since 37C3 use block syntax, while about a
+  quarter have several paragraphs ([data](https://github.com/voc/schedule/pull/193#issuecomment-7755104136)).
 - `Event.description`, `Person.biography`, `Conference.description` and `Room.description` are
   Markdown with block syntax allowed (flavour per [ADR 0003](0003-markup-in-descriptions.md)).
 - `Event.title` and `Event.subtitle` stay plain text, as in
   [ADR 0002](0002-title-subtitle-and-abstract-are-plain-text.md).
-- Producers SHOULD NOT emit block syntax in `abstract`. Consumers MUST NOT fail on it: they
-  render it or show it as text. The JSON schema cannot check Markdown, so the rule lives in the
-  field's `description`; a validator may warn.
+- Producers SHOULD NOT emit block syntax or HTML in `abstract`. Consumers MUST NOT fail on it:
+  they render it or show it as text. The JSON schema cannot check Markdown, so the rule lives in
+  the field's `description`; a validator may warn.
 - Plain-text consumers convert the abstract by dropping the inline markers and turning links into
-  their text (optionally followed by the URL). Because the abstract is one paragraph of inline
-  syntax, this conversion is well defined, unlike for lists or tables. It should be one shared,
-  documented helper (e.g. in `voc/`).
+  their text (optionally followed by the URL). Paragraph breaks stay blank lines, or become a
+  space for single-line targets such as `og:description`. Because the abstract has only
+  paragraphs and inline syntax, this conversion is well defined, unlike for lists or tables. It
+  should be one shared, documented helper (e.g. in `voc/`).
 - This applies to schedule2 only. ADR 0002 keeps applying to schedule.xml and schedule.json v1,
   so the schedule2→XML conversion strips the inline Markdown from `abstract`.
 
@@ -145,27 +148,28 @@ Why A2 over the other options:
 
 - It matches what the hub and pretalx already store and export, without asking them to strip
   Markdown (B, C) or to duplicate texts (E).
-- Restricting the abstract to inline syntax keeps the reason behind ADR 0002 intact: the abstract
-  still turns into one clean paragraph for release metadata, YouTube and `og:description`.
+- Restricting the abstract to paragraphs and inline syntax keeps the reason behind ADR 0002
+  intact: the abstract still turns into clean plain text for release metadata, YouTube and
+  `og:description`. Allowing paragraphs keeps almost all current abstracts valid.
 - One fixed format per field needs no format marker (D) and no generator-name table in consumers.
 
 Still open:
 
-1. Is HTML allowed anywhere, or always escaped or stripped? Decided in
-   [ADR 0003](0003-markup-in-descriptions.md); for `abstract`, A2 proposes no HTML.
-2. What do producers do with an existing abstract that has block syntax: convert it to inline
-   (e.g. flatten lists into a sentence) or move it into `description`?
+1. Is HTML allowed in the long-text fields, or always escaped or stripped? Decided in
+   [ADR 0003](0003-markup-in-descriptions.md); `abstract` has no HTML under A2.
+2. What do producers do with an existing abstract that has block syntax or HTML: convert it
+   (e.g. flatten a list into sentences) or move it into `description`?
 
 ## Consequences
 
 If A2 is accepted (see the task list in [#184](https://github.com/voc/schedule/issues/184)):
 
 - schema2 ([`validator/json/schema2.json`](../../validator/json/schema2.json)): state the format in
-  the `description` of `abstract` (inline Markdown, one paragraph) and of the long-text fields
+  the `description` of `abstract` (paragraphs and inline Markdown) and of the long-text fields
   (Markdown).
 - Mark [ADR 0002](0002-title-subtitle-and-abstract-are-plain-text.md) `Superseded by 0007` for
   `abstract` in schedule2, and align [ADR 0003](0003-markup-in-descriptions.md)'s scope to include
-  the abstract (inline only).
+  the abstract (paragraphs and inline syntax only).
 - [`schedule_json2xml.py`](../../schedule_json2xml.py) strips inline Markdown from `abstract` when
   converting to XML, since that's the tracker's only input.
 - The [pretalx schedule2 exporter](https://github.com/pretalx/pretalx-exporter-schedule2) and the
