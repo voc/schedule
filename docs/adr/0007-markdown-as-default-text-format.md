@@ -37,10 +37,13 @@ release file metadata. Since then:
     ([`youtube_client.py:196-203`](https://github.com/voc/voctopublish/blob/8583d39823e293ee898382ba9b19a3cd07d15a55/voctopublish/api_client/youtube_client.py#L196-L203)).
     It sends the text unchanged to voctoweb, with `<a>` tags appended
     ([`voctoweb_client.py:414-425`](https://github.com/voc/voctopublish/blob/8583d39823e293ee898382ba9b19a3cd07d15a55/voctopublish/api_client/voctoweb_client.py#L414-L425)).
-  - voctoweb renders `description` with Rails `simple_format` (sanitised HTML,
-    [`show.html.haml:166`](https://github.com/voc/voctoweb/blob/12d7b76f88cadd767a7e3440494d059d153c60f1/app/views/frontend/events/show.html.haml#L166)),
-    so Markdown shows up raw on media.ccc.de
-    ([voc/voctoweb#403](https://github.com/voc/voctoweb/issues/403), open since 2019).
+  - voctoweb rendered `description` with Rails `simple_format`, so Markdown showed up raw on
+    media.ccc.de ([voc/voctoweb#403](https://github.com/voc/voctoweb/issues/403), open since
+    2019). Since [voc/voctoweb#987](https://github.com/voc/voctoweb/pull/987) (merged
+    2026-12-07) it renders the description as Markdown, sanitised against an allowlist, with
+    single line breaks kept so plain-text descriptions look as before
+    ([`application_helper.rb:14-19`](https://github.com/voc/voctoweb/blob/105655155d837180d8fe718973ff79e96cb45324/app/helpers/frontend/application_helper.rb#L14-L19),
+    [`show.html.haml:145`](https://github.com/voc/voctoweb/blob/105655155d837180d8fe718973ff79e96cb45324/app/views/frontend/events/show.html.haml#L145)).
   - Full analysis: [#184](https://github.com/voc/schedule/issues/184).
 - **Consumers guess the format from the generator.** EventFahrplan picks HTML or Markdown
   rendering per backend type
@@ -167,7 +170,8 @@ If A2 is accepted (see the task list in [#184](https://github.com/voc/schedule/i
   converting to XML, since that's the tracker's only input.
 - The [pretalx schedule2 exporter](https://github.com/pretalx/pretalx-exporter-schedule2) and the
   hub can keep exporting the abstract unchanged, but should flatten block syntax in it.
-- voctopublish and voctoweb ([voc/voctoweb#403](https://github.com/voc/voctoweb/issues/403))
-  render or strip according to the field's format.
+- voctopublish renders or strips according to the field's format. voctoweb already renders
+  `description` as Markdown ([voc/voctoweb#987](https://github.com/voc/voctoweb/pull/987)); no
+  change needed there.
 - Examples in [`validator/json/examples/`](../../validator/json/examples) with an inline-Markdown
   abstract and a block-Markdown description.
