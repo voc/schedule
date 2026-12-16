@@ -118,28 +118,56 @@ Like A, but a producer may declare a different format per document or field, e.g
 
 ## Decision
 
-Open. Questions for the discussion:
+Proposed: **option A2**.
 
-1. Do we make Markdown the default for `abstract` as well (A/D), or keep ADR 0002 (B/C/E)?
-2. If A: block Markdown or inline only (A2) for `abstract`?
-3. Is HTML allowed anywhere (C/D), or is it always escaped or stripped?
-4. Do schedule.xml and schedule.json v1 follow the same rule, or does this apply to schedule2 only?
-5. Who converts Markdown to plain text for the tracker, release metadata and YouTube: the producer
-   (B) or a shared consumer-side helper (A)?
+- `Event.abstract` is Markdown restricted to **inline** syntax: emphasis, strong emphasis, code
+  spans, links, autolinks and backslash escapes (CommonMark "inlines", flavour per
+  [ADR 0003](0003-markup-in-descriptions.md)). It is a single paragraph: no blank lines, no
+  headings, lists, block quotes, code blocks, tables or thematic breaks, and no images.
+- `Event.description`, `Person.biography`, `Conference.description` and `Room.description` are
+  Markdown with block syntax allowed (flavour per [ADR 0003](0003-markup-in-descriptions.md)).
+- `Event.title` and `Event.subtitle` stay plain text, as in
+  [ADR 0002](0002-title-subtitle-and-abstract-are-plain-text.md).
+- Producers SHOULD NOT emit block syntax in `abstract`. Consumers MUST NOT fail on it: they
+  render it or show it as text. The JSON schema cannot check Markdown, so the rule lives in the
+  field's `description`; a validator may warn.
+- Plain-text consumers convert the abstract by dropping the inline markers and turning links into
+  their text (optionally followed by the URL). Because the abstract is one paragraph of inline
+  syntax, this conversion is well defined, unlike for lists or tables. It should be one shared,
+  documented helper (e.g. in `voc/`).
+- This applies to schedule2 only. ADR 0002 keeps applying to schedule.xml and schedule.json v1,
+  so the schedule2→XML conversion strips the inline Markdown from `abstract`.
+
+Why A2 over the other options:
+
+- It matches what the hub and pretalx already store and export, without asking them to strip
+  Markdown (B, C) or to duplicate texts (E).
+- Restricting the abstract to inline syntax keeps the reason behind ADR 0002 intact: the abstract
+  still turns into one clean paragraph for release metadata, YouTube and `og:description`.
+- One fixed format per field needs no format marker (D) and no generator-name table in consumers.
+
+Still open:
+
+1. Is HTML allowed anywhere, or always escaped or stripped? Decided in
+   [ADR 0003](0003-markup-in-descriptions.md); for `abstract`, A2 proposes no HTML.
+2. What do producers do with an existing abstract that has block syntax: convert it to inline
+   (e.g. flatten lists into a sentence) or move it into `description`?
 
 ## Consequences
 
-To be written once an option is chosen. Expected follow-ups, see the task list in
-[#184](https://github.com/voc/schedule/issues/184):
+If A2 is accepted (see the task list in [#184](https://github.com/voc/schedule/issues/184)):
 
-- schema2 ([`validator/json/schema2.json`](../../validator/json/schema2.json)): state the format
-  in the `description` of the affected fields (and add the marker for D/E).
-- If A or D: mark [ADR 0002](0002-title-subtitle-and-abstract-are-plain-text.md)
-  `Superseded by 0007` for schedule2, and align [ADR 0003](0003-markup-in-descriptions.md)'s scope.
-- If B or C: the [pretalx schedule2 exporter](https://github.com/pretalx/pretalx-exporter-schedule2)
-  strips Markdown from `abstract`.
-- [`schedule_json2xml.py`](../../schedule_json2xml.py) applies the rule when converting to XML,
-  since that's the tracker's only input.
-- voctopublish, voctoweb ([voc/voctoweb#403](https://github.com/voc/voctoweb/issues/403)) and the
-  CRS tracker render or strip according to the decision.
-- Examples in [`validator/json/examples/`](../../validator/json/examples) for each allowed format.
+- schema2 ([`validator/json/schema2.json`](../../validator/json/schema2.json)): state the format in
+  the `description` of `abstract` (inline Markdown, one paragraph) and of the long-text fields
+  (Markdown).
+- Mark [ADR 0002](0002-title-subtitle-and-abstract-are-plain-text.md) `Superseded by 0007` for
+  `abstract` in schedule2, and align [ADR 0003](0003-markup-in-descriptions.md)'s scope to include
+  the abstract (inline only).
+- [`schedule_json2xml.py`](../../schedule_json2xml.py) strips inline Markdown from `abstract` when
+  converting to XML, since that's the tracker's only input.
+- The [pretalx schedule2 exporter](https://github.com/pretalx/pretalx-exporter-schedule2) and the
+  hub can keep exporting the abstract unchanged, but should flatten block syntax in it.
+- voctopublish and voctoweb ([voc/voctoweb#403](https://github.com/voc/voctoweb/issues/403))
+  render or strip according to the field's format.
+- Examples in [`validator/json/examples/`](../../validator/json/examples) with an inline-Markdown
+  abstract and a block-Markdown description.
