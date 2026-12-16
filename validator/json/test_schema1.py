@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --quiet --no-project --with pytest --with jsonschema pytest
 
-"""Rule tests for schema.json (schedule v1, draft-06).
+"""Rule tests for schema.json (schedule v1, draft 2020-12).
 
 Each test starts from the valid pretalx-democon example, changes one thing,
 and checks whether the schema accepts or rejects the result.
@@ -15,7 +15,7 @@ import pytest
 
 HERE = Path(__file__).parent
 SCHEMA = json.loads((HERE / 'schema.json').read_text())
-VALIDATOR = jsonschema.Draft6Validator(SCHEMA, format_checker=jsonschema.Draft6Validator.FORMAT_CHECKER)
+VALIDATOR = jsonschema.Draft202012Validator(SCHEMA, format_checker=jsonschema.Draft202012Validator.FORMAT_CHECKER)
 
 
 def load(name):
@@ -59,8 +59,8 @@ def assert_invalid(doc, expected):
     assert any(expected in m for m in msgs), f'{expected!r} not in:\n' + '\n'.join(m[:200] for m in msgs)
 
 
-def test_schema_is_valid_draft6():
-    jsonschema.Draft6Validator.check_schema(SCHEMA)
+def test_schema_is_valid_draft2020_12():
+    jsonschema.Draft202012Validator.check_schema(SCHEMA)
 
 
 def test_pretalx_democon_example_is_valid():
