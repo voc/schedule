@@ -250,7 +250,7 @@ Clients consuming this format include
 
   <xs:complexType name="audio">
     <xs:attribute type="audioChannelType" name="type" use="required"/>
-    <!-- BCP47 language tag(s), e.g. `en`, `de`, `pt-BR`; may be omitted for type `original`, then the event's `language` applies -->
+    <!-- BCP47 language tag(s), e.g. `en`, `de`, `pt-BR`; for type `original` the same language(s) as the event's `language`, which applies if omitted -->
     <xs:attribute type="mixedLanguage" name="language" use="optional"/>
     <!-- identifier/fragment to be resolved against the conference's `interpretation` link, or an MP4 container metadata, e.g. `#Saal_1_1` -->
     <xs:attribute type="xs:string" name="ref" use="optional"/>
