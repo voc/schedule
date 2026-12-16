@@ -63,7 +63,8 @@ def test_exported_xml_of_loaded_schedule_has_one_generator(tmp_path):
 
     loaded = Schedule.from_file(tmp_path / 'schedule.json')
     assert loaded.xml().count('<generator') == 1
-    assert loaded.json()['schedule']['generator'] == loaded.generator
+    assert loaded.json()['generator'] == loaded.generator
+    assert 'generator' not in loaded.json()['schedule']
 
 
 def test_generator_info_without_version(monkeypatch):

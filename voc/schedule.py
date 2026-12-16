@@ -114,8 +114,10 @@ class Schedule(dict):
 
         if json:
             dict.__init__(self, json["schedule"])
-            # keep generator of a loaded schedule separate, otherwise xml() emits it twice
-            self.generator = self.pop("generator", None)
+            # generator belongs to the document root (schema.json), older exports of this library put it into schedule;
+            # keep it separate in both cases, otherwise json() and xml() emit it twice
+            nested_generator = self.pop("generator", None)
+            self.generator = json.get("generator") or nested_generator
         elif conference:
             dict.__init__(self, {
                 "version": version,
@@ -870,17 +872,15 @@ class Schedule(dict):
         return ET.tostring(root_node, pretty_print=True, encoding="unicode", doctype='<?xml version="1.0"?>')
 
     def json(self, method="json", **args):
-        json = {
+        doc = {
             "$schema": "https://c3voc.de/schedule/schema.json",
-            "schedule": {
-                "generator": self.generator or tools.generator_info(),
-                **self
-            }
+            "generator": self.generator or tools.generator_info(),
+            "schedule": dict(self),
         }
         if method == 'string':
-            return json.dumps(self, indent=2, cls=ScheduleEncoder, **args)
+            return json.dumps(doc, indent=2, cls=ScheduleEncoder, **args)
 
-        return json
+        return doc
 
     def filter(self, name: str, rooms: Union[List[Union[str, Room]], Callable]):
         log.info(f'\nExporting {name}... ')
