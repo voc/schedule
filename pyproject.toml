@@ -1,52 +1,57 @@
-[tool.poetry]
+[project]
 name = "c3voc-schedule-tools"
 version = "1.2.0"
 description = "Library to generate, convert and validate [schedule files](https://c3voc.de/wiki/schedule) for events which use the [pretalx](https://github.com/pretalx/pretalx), [frab][frab-website] or every other system able to generate schedule.json or CSV files in the correct format."
 authors = [
-  "Andi Hubel <andi@muc.ccc.de>"
+  { name = "Andi Hubel", email = "andi@muc.ccc.de" },
 ]
 license = "EUPL-1.2"
-homepage = "https://c3voc.de/wiki/schedule"
-repository = "https://github.com/voc/schedule"
 readme = "voc/README.md"
-packages = [
-  { include = "voc" }
-]
+requires-python = ">=3.13"
 keywords = ["c3voc", "schedule", "event", "conference", "pretalx", "frab", "c3hub"]
 classifiers = [
   "Development Status :: 5 - Production/Stable",
-  "License :: OSI Approved :: European Union Public Licence 1.2 (EUPL 1.2)",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.13",
   "Intended Audience :: Developers",
   "Topic :: Software Development :: Libraries",
 ]
+dependencies = [
+  "requests>=2.32.0,<3",
+  "python-dateutil>=2.8.2,<3",
+  "pytz>=2022.6,<2023",
+  "six>=1.16.0,<2",
+  "lxml>=4.9.1,<7.0.0",
+  "gql>=3.0.0a5",
+  "aiohttp>=3.7.4.post0",
+  "GitPython>=3.1.41,<4",
+  "beautifulsoup4>=4.12.3,<5",
+  "html5lib>=1.1,<2",
+  "icalendar>=5.0.12,<6",
+  "pydantic>=2.12.5,<3",
+  "ics>=0.7.2,<0.8",
+]
 
-[project]
-name = "c3voc-schedule-tools"
-requires-python = ">=3.13"
-dynamic = ["version", "dependencies"]
+[project.urls]
+Homepage = "https://c3voc.de/wiki/schedule"
+Repository = "https://github.com/voc/schedule"
+
+[dependency-groups]
+dev = [
+  "flake8>=6.0.0,<7",
+  "Flake8-pyproject>=1.2.2,<2",
+  "pytest>=8.0.0,<9",
+  "jsonschema>=4.23.0,<5",
+]
+
+[tool.poetry]
+packages = [
+  { include = "voc" }
+]
 
 [tool.poetry.dependencies]
+# only narrows the range poetry locks for, e.g. backoff 2.x declares python <4
 python = "^3.13"
-requests = "^2.32.0"
-python-dateutil = "^2.8.2"
-pytz = "^2022.6"
-six = "^1.16.0"
-lxml = ">=4.9.1,<7.0.0"
-gql = ">=3.0.0a5"
-aiohttp = ">=3.7.4.post0"
-GitPython = "^3.1.41"
-beautifulsoup4 = "^4.12.3"
-html5lib = "^1.1"
-icalendar = "^5.0.12"
-pydantic = "^2.12.5"
-ics = "^0.7.2"
-
-[tool.poetry.group.dev.dependencies]
-flake8 = "^6.0.0"
-Flake8-pyproject = "^1.2.2"
-pytest = "^8.0.0"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -59,5 +64,5 @@ max-line-length = 150
 per-file-ignores = ["voc/__init__.py:F401"]
 
 [build-system]
-requires = ["poetry-core>=1.0.0"]
+requires = ["poetry-core>=2.0.0"]
 build-backend = "poetry.core.masonry.api"
