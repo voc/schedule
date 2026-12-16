@@ -13,11 +13,11 @@ Any of these work; `uv` is the currently preferred flow:
 ```sh
 brew install python uv
 uv sync                 # runtime deps
-uv sync --group dev     # + flake8 for linting
+uv sync --group dev     # + flake8, pytest, jsonschema
 uv run python schedule_39C3.py   # run a script without activating the venv
 ```
 
-Poetry (`poetry install`) and plain pip (`pip3 install -r requirements.txt`) are also supported — `pyproject.toml` is the poetry-core build source of truth, `requirements.txt` is a plain mirror of the same deps.
+Poetry (`poetry install`) and plain pip (`pip3 install -r requirements.txt`) are also supported — `pyproject.toml` (PEP 621 `[project]` + `[dependency-groups]`, built with poetry-core) is the source of truth, `requirements.txt` is a plain mirror of the runtime deps.
 
 ## Commands
 
