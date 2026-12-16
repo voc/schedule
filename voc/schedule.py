@@ -45,6 +45,8 @@ xsd_file = os.path.join(xsd_dir, "schedule.xml.xsd")
 validator = f"xmllint --noout --schema {xsd_file}"
 validator_filter = ""
 
+XML_DECLARATION = '<?xml version="1.0" encoding="UTF-8"?>'
+
 
 def set_validator_filter(filter):
     global validator_filter
@@ -859,17 +861,19 @@ class Schedule(dict):
         if method == 'xml' or method == 'etree':
             return root_node
 
+        # every output starts with an XML declaration naming UTF-8 (#40); for 'string' it describes the encoding
+        # the string should be written with, ElementTree refuses to write a declaration for unicode output itself
         if not HAS_LXML:
             # stdlib ElementTree has no pretty_print/doctype options
             ET.indent(root_node)
             if method == 'bytes':
-                return ET.tostring(root_node, encoding="utf-8", xml_declaration=True) + b"\n"
-            return '<?xml version="1.0"?>\n' + ET.tostring(root_node, encoding="unicode") + "\n"
+                return XML_DECLARATION.encode() + b"\n" + ET.tostring(root_node, encoding="utf-8") + b"\n"
+            return XML_DECLARATION + "\n" + ET.tostring(root_node, encoding="unicode") + "\n"
 
         if method == 'bytes':
-            return ET.tostring(root_node, pretty_print=True, xml_declaration=True)
+            return ET.tostring(root_node, pretty_print=True, encoding="UTF-8", doctype=XML_DECLARATION)
 
-        return ET.tostring(root_node, pretty_print=True, encoding="unicode", doctype='<?xml version="1.0"?>')
+        return ET.tostring(root_node, pretty_print=True, encoding="unicode", doctype=XML_DECLARATION)
 
     def json(self, method="json", **args):
         doc = {
@@ -936,8 +940,8 @@ class Schedule(dict):
             # TODO we should also validate the json file here
 
         if target_xml:
-            with open(target_xml, "w") as fp:
-                fp.write(self.xml())
+            with open(target_xml, "wb") as fp:
+                fp.write(self.xml('bytes'))
 
             # TODO use python XML validator instead of shell call
             # validate xml
