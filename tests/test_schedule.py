@@ -1,3 +1,5 @@
+import pytest
+
 from voc import Schedule
 
 ROOMS = [
@@ -74,3 +76,50 @@ def test_generator_info_without_version(monkeypatch):
     schedule = make_schedule()
     assert '<generator name=' in schedule.xml()
     assert 'version' not in tools.generator_info()
+
+
+# --- XML declaration (#40) ------------------------------------------------------------
+
+XML_DECLARATION = '<?xml version="1.0" encoding="UTF-8"?>\n'
+
+
+def schedule_with_umlauts():
+    schedule = make_schedule()
+    schedule['conference']['title'] = 'Kongress für Schöne Grüße'
+    return schedule
+
+
+@pytest.fixture(params=['lxml', 'stdlib'])
+def xml_backend(request, monkeypatch):
+    if request.param == 'lxml':
+        pytest.importorskip('lxml')
+    else:
+        import xml.etree.ElementTree as stdlib_et
+
+        import voc.schedule
+        monkeypatch.setattr(voc.schedule, 'HAS_LXML', False)
+        monkeypatch.setattr(voc.schedule, 'ET', stdlib_et)
+    return request.param
+
+
+def test_xml_string_starts_with_declaration(xml_backend):
+    xml = schedule_with_umlauts().xml()
+    assert xml.startswith(XML_DECLARATION)
+    assert xml.count('<?xml') == 1
+    assert 'Kongress für Schöne Grüße' in xml
+
+
+def test_xml_bytes_are_utf8_with_declaration(xml_backend):
+    xml = schedule_with_umlauts().xml('bytes')
+    assert xml.startswith(XML_DECLARATION.encode())
+    assert xml.count(b'<?xml') == 1
+    assert 'Kongress für Schöne Grüße'.encode() in xml
+
+
+def test_exported_xml_file_is_utf8_with_declaration(xml_backend, tmp_path):
+    import xml.etree.ElementTree as stdlib_et
+
+    schedule_with_umlauts().export(str(tmp_path / 'schedule.xml'))
+    content = (tmp_path / 'schedule.xml').read_bytes()
+    assert content.startswith(XML_DECLARATION.encode())
+    assert stdlib_et.fromstring(content).find('conference/title').text == 'Kongress für Schöne Grüße'
