@@ -130,6 +130,13 @@
           "type": "string",
           "format": "uri"
         },
+        "links": {
+          "description": "External links related to the conference as a whole",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Reference"
+          }
+        },
         "tracks": {
           "type": "array",
           "items": {
@@ -280,13 +287,24 @@
           ]
         },
         "language": {
-          "type": ["string", "null"],
-          "examples": ["en", "de", "cs", "ab"]
+          "description": "Language(s) spoken on stage, ordered by relevance: the first one is the primary language. Several languages are comma-separated, see `MixedLanguage`. Null if unknown.",
+          "anyOf": [
+            { "$ref": "#/definitions/MixedLanguage" },
+            { "type": "null" }
+          ]
+        },
+        "interpretations": {
+          "description": "Languages this event is interpreted into in real time, e.g. by c3lingo. Does not include the spoken language, which is `language`.",
+          "type": ["array", "null"],
+          "items": {
+            "$ref": "#/definitions/Language"
+          },
+          "uniqueItems": true
         },
         "abstract": {
           "type":  ["string", "null"]
         },
-        "description": {
+        "description": { 
           "type":  ["string", "null"]
         },
         "recording_license": {
@@ -471,6 +489,13 @@
           "type": "string",
           "format": "uri"
         },
+        "links": {
+          "description": "External links related to this room, e.g. a room-specific streaming or interpretation/audio-relay URL.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Reference"
+          }
+        },
         "features" :{
           "$ref": "#/definitions/RoomFeatures"
         },
@@ -521,7 +546,8 @@
             "article",
             "media",
             "related",
-            "activitypub"
+            "activitypub",
+            "interpretation"
           ]
         },
         "url": {
@@ -530,11 +556,29 @@
         },
         "title": {
           "type": "string"
+        },
+        "language": {
+          "description": "Language(s) of the linked resource, e.g. the language of an interpretation audio stream or of the slides.",
+          "$ref": "#/definitions/MixedLanguage"
         }
       },
       "required": [
         "url"
       ]
+    },
+    "Language": {
+      "title": "BCP47 language tag",
+      "description": "A language tag as defined by BCP47 (RFC 5646) in its canonical form: the language subtag (ISO 639-1 if one exists, ISO 639-3 otherwise), optionally followed by script, region and further subtags. Plain ISO 639-1 codes stay valid.",
+      "type": "string",
+      "examples": ["en", "de", "pt-BR", "zh-Hans", "es-419", "gsg"],
+      "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-[A-Za-z0-9]{1,8})*$"
+    },
+    "MixedLanguage": {
+      "title": "List of BCP47 language tags",
+      "description": "One or more BCP47 language tags, comma-separated and ordered by relevance, like the HTTP Accept-Language header (RFC 9110) without quality values (`;q=`). Each tag follows `Language`.",
+      "type": "string",
+      "examples": ["de", "pt-BR", "en-US, de, es"],
+      "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-[A-Za-z0-9]{1,8})*(\\s*,\\s*[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-[A-Za-z0-9]{1,8})*)*$"
     }
   }
 }

@@ -225,7 +225,7 @@
           ]
         },
         "links": {
-          "description": "Further links for this conference, e.g. blog, schedule, volunteer system, recordings or care/help team.",
+          "description": "Further links for this conference, e.g. blog, schedule, volunteer system, recordings, care/help team, or other connected services.",
           "type": "array",
           "items": {
             "$ref": "#/definitions/Reference"
@@ -406,6 +406,14 @@
           "type": ["array", "null"],
           "items": {
             "type": "string",
+            "$ref": "#/definitions/Language"
+          },
+          "uniqueItems": true
+        },
+        "interpretations": {
+          "description": "Languages this event is interpreted into in real time, e.g. by c3lingo. Does not include the language(s) spoken on stage, which are `languages`.",
+          "type": ["array", "null"],
+          "items": {
             "$ref": "#/definitions/Language"
           },
           "uniqueItems": true
@@ -830,7 +838,8 @@
             "SUPPORT",
             "LIVESTREAM",
             "VIDEO_STREAM",
-            "AUDIO_STREAM"
+            "AUDIO_STREAM",
+            "INTERPRETATION"
           ]
         },
         "url": {
@@ -850,6 +859,13 @@
           "type": "string",
           "pattern": "^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+(\\s*;.*)?$",
           "examples": ["application/vnd.apple.mpegurl", "application/dash+xml", "video/webm", "audio/mpeg"]
+        },
+        "languages": {
+          "description": "Languages of the linked resource, ordered by relevance: the first one is the primary language. For an INTERPRETATION link, the target language of the interpretation; otherwise e.g. the languages of the floor audio or of the slides.",
+          "type": ["array", "null"],
+          "items": { "$ref": "#/definitions/Language" },
+          "minItems": 1,
+          "uniqueItems": true
         }
       },
       "required": ["url"],

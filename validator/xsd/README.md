@@ -2,6 +2,10 @@
 
 Validates given schedule.xml against xsd file in same folder.
 
+
+see https://github.com/frab/schedule.xml for more example files.
+
+
 ## Usage
 
 ```
