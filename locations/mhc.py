@@ -161,6 +161,7 @@ class Conference:
     MARSEILLE_2 = Room(name='Marseille 2', area=66, location=MHC.B3['2.OG'], guid='7e078c96-f502-5bf1-bc17-64ae6ae13d40')
     MARSEILLE_3 = Room(name='Marseille 3', area=60, location=MHC.B3['2.OG'], guid='d4309c15-96cd-5b91-b5b3-0892686e73be')
     MARSEILLE = Room(name='Marseille', description='teilbar', area=215, capacity=255, location=MHC.B3['2.OG'], guid='6e9b4622-2056-57e2-839e-9a481fc3792f')
+    MARSEILLE_2_3 = MARSEILLE_2 + MARSEILLE_3  # combined rooms get a guid derived from their parts
 
 
     # Eingang Ost, OG / 2.OG
