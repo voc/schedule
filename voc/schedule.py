@@ -1,17 +1,18 @@
-# -*- coding: utf-8 -*-
-from dataclasses import dataclass
-import sys
+import copy
+import json
 import os
 import re
-import json
-import copy
-import requests
-import pytz
-import dateutil.parser
+import sys
 from collections import OrderedDict
-from typing import Callable, Dict, List, Sequence, Union
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import Any, Literal, overload
 from urllib.parse import urlparse
+
+import dateutil.parser
+import pytz
+import requests
 
 # if lxml is available, try to use it, otherwise fall back to the built in xml parser
 try:
@@ -311,20 +312,28 @@ class Schedule(dict):
 
         raise Exception('Either name or guid has to be provided')
 
-    def rooms(self, mode='names'):
+    @overload
+    def rooms(self, mode: Literal['names'] = 'names') -> list[str]: ...
+    @overload
+    def rooms(self, mode: Literal['obj']) -> list[Room]: ...
+    @overload
+    def rooms(self, mode: str) -> list[Any]: ...  # raw room dicts for any other mode
+
+    def rooms(self, mode: str = 'names') -> list[Any]:
+        rooms = self.conference('rooms') or []
         if mode == 'names':
-            return [room['name'] for room in self.conference('rooms')]
+            return [room['name'] for room in rooms]
         elif mode == 'obj':
-            return [Room.from_dict(r) for r in self.conference('rooms')]
+            return [Room.from_dict(r) for r in rooms]
         else:
-            return self.conference('rooms')
+            return rooms
 
     def add_rooms(self, rooms: Sequence[str | dict | Room], context: EventSourceInterface | None = None):
         if rooms:
             for x in rooms:
                 self.add_room(x, context)
 
-    def rename_rooms(self, replacements: Dict[str, str|Room]):
+    def rename_rooms(self, replacements: dict[str, str | Room]):
 
         name_replacements = {}
 
@@ -730,10 +739,7 @@ class Schedule(dict):
                     _set_attrib(node, "guid", d["guid"])
 
             elif (
-                isinstance(d, dict)
-                or isinstance(d, OrderedDict)
-                or isinstance(d, Event)
-                or isinstance(d, ScheduleDay)
+                isinstance(d, (dict, OrderedDict, Event, ScheduleDay))
             ):
                 # location of base_url sadly differs in frab's json and xml serialization :-(
                 if parent == "schedule" and "base_url" in d:
@@ -864,7 +870,7 @@ class Schedule(dict):
 
         return json
 
-    def filter(self, name: str, rooms: Union[List[Union[str, Room]], Callable]):
+    def filter(self, name: str, rooms: list[str | Room] | Callable):
         log.info(f'\nExporting {name}... ')
         schedule = self.copy(name)
 

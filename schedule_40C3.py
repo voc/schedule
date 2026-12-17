@@ -3,11 +3,14 @@
 
 import os
 import inspect
+import requests
 import dateutil
+from datetime import datetime, timedelta
 import pytz
 import optparse
 from voc import (
     Event,
+    Room,
     Schedule,
     Logger,
 )
@@ -20,9 +23,13 @@ from voc.tools import (
     git,
     write,
     gen_uuid,
+    gen_code,
 )
 
+from voc.spreadsheet import read_xlsx_rows, parse_date, parse_time
+
 from congress import Congress, Congress_HMC
+from locations.mhc import MHC
 
 x = 40
 xc3 = "40C3"
@@ -38,6 +45,7 @@ STAGES = [
     Stages.MODIFY,
     Stages.SZB,
 ]
+SoS = Congress_HMC.SoS
 Rooms = Congress_HMC.Rooms
 
 tz = pytz.timezone("Europe/Amsterdam")
@@ -253,6 +261,117 @@ def create_block_schedule():
     block_schedule.export("block")
 
 
+# Orga Assembly: team meetings & workshops, maintained by the crew sessions team in
+# "crew_sessions/40C3 Teammeetings und Workshops.xlsx" on cloud.cccv.de.
+# Download URL of its read-only share (…/s/<token>/download), set in .env
+ORGA_MEETINGS_XLSX_URL = os.getenv("ORGA_MEETINGS_XLSX_URL")
+
+OTHER_ASSEMBLY_ROOMS = {
+    "Späti x Komona": Rooms.SPAETI,
+}
+
+ORGA_ASSEMBLY_ROOM_MAP = {
+    "Besprechungsraum FO ZG": MHC.Office.EO_BESPRECHUNGSRAUM_FO_ZG,
+    "A4.3": MHC.Meeting.A4_3,
+    "Kopenhagen 3": MHC.Conference.KOPENHAGEN_3,
+    "FOC": Rooms.FOC,
+
+    "Prag": SoS.PRAG,
+    "Shanghai": SoS.SHANGHAI,
+    "St. Petersburg": SoS.PETERSBURG,
+    "SoS Workshop A1.a": SoS.A1a,
+    "SoS Lecture A1.b": SoS.A1b,
+}
+
+def find_room(room_name):
+    mapped_room = ORGA_ASSEMBLY_ROOM_MAP.get(room_name) 
+    if mapped_room:
+        return (mapped_room, 'orga')
+    
+    mapped_room = OTHER_ASSEMBLY_ROOMS.get(room_name)
+    if mapped_room:
+        return (mapped_room, 'other')
+
+    if isinstance(room_name, str):
+        for stage in STAGES:
+            if stage.name.casefold() == room_name.strip().casefold():
+                return (stage, 'ccc')
+
+    log.warning(f" Room {room_name!r} not found in any mapping or stages, creating a (temporary) new room")
+    return (Room(name=room_name, guid=gen_uuid(f"{xc3}-orga-room-{room_name}")), 'temp')
+
+
+# spreadsheet "Sprache" values used as event language
+ORGA_ASSEMBLY_LANGUAGES = {"de", "en", "de/en", "en/de"}
+
+
+def create_orga_assembly_schedule():
+    """Orga Assembly schedule (team meetings & workshops) from the crew sessions xlsx."""
+    if not ORGA_MEETINGS_XLSX_URL:
+        log.warning(" ORGA_MEETINGS_XLSX_URL not set, skipping orga assembly schedule")
+        return
+    r = requests.get(ORGA_MEETINGS_XLSX_URL, timeout=30)
+    r.raise_for_status()
+    rows = read_xlsx_rows(r.content)
+
+    schedule = Schedule.from_template(f"{xc3} Orga Assembly", xc3, year, 12, 25, days_count=6)  # Tag -1 to Tag 4
+    rooms = ORGA_ASSEMBLY_ROOM_MAP
+    schedule.add_rooms(list(rooms.values()))
+
+    for row in rows:
+        try:
+            start = tz.localize(datetime.combine(parse_date(row["Datum"]), parse_time(row["Uhrzeit"])))
+            duration = int(float(row["Dauer (min)"]))
+        except (KeyError, ValueError) as e:
+            log.warning(f" Skipping orga assembly row {row}: {e!r}")
+            continue
+
+        title = row.get("Titel")
+        if not title or not any(c.isalnum() for c in title):
+            # also placeholders like '???', which would yield an empty slug
+            log.warning(f" Skipping orga assembly row without title: {row}")
+            continue
+
+        if row.get("HUB-Link"):
+            # already a self-organized session on the hub, so it is in the merged schedule anyway
+            log.info(f" Skipping orga assembly row with hub link: {title}")
+            continue
+
+        room_name = row.get("Raum") or "TBA"
+        room = None
+        if room_name not in rooms:
+            room, assembly = find_room(room_name)
+            rooms[room_name] = room
+            # add_event() only creates the room on the day, the conference room list needs add_room()
+            if assembly == 'orga':
+                schedule.add_room(room)
+        else:
+            room = rooms[room_name]
+
+        language = (row.get("Sprache") or "").strip().lower().replace("/", ", ") or None
+        if language and language not in ORGA_ASSEMBLY_LANGUAGES:
+            log.warning(f" Ignoring unknown language {language!r} of orga assembly event {title!r}")
+            language = None
+
+        guid = row.get("GUID") or gen_uuid(f"{xc3}-orga-{start.isoformat()}-{room_name}-{title}")
+        schedule.add_event(Event(
+            type="meeting",
+            guid=guid,
+            code=gen_code(guid),
+            title=title,
+            start=start,
+            end=start + timedelta(minutes=duration),
+            room=room,
+            track=row.get("Team") or None,
+            assembly=row.get("Assembly") or None,
+            language=language,
+            data={},
+        ), {'slug_dashes': True})
+
+    schedule.print_stats()
+    schedule.export("orga-assembly.schedule.json")
+
+
 def create_himmel_schedule(fahrplan):
     himmel_schedule = fahrplan.copy("Himmel")
     # TODO: keys must match the room names in the 40C3 fahrplan (hub API)
@@ -317,6 +436,10 @@ def cron():
     # create_buildupteardown_schedule()
     create_himmel_schedule(voc)
     create_himmel_door_schedule(voc)
+    try:
+        create_orga_assembly_schedule()
+    except Exception as e:
+        log.error(f"Orga assembly schedule failed: {e}")
 
     try:
         everything = conference.hub.schedule()
