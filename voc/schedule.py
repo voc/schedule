@@ -154,6 +154,8 @@ class Schedule(dict):
                 # TODO: why are don't we use a Set?
                 room_names.update([(k, None) for k in day["rooms"].keys()])
             self["conference"]["rooms"] = [{"name": name} for name in room_names]
+            # keep the room list in front of the days in exports, as in other schedule.json files
+            self["conference"]["days"] = self["conference"].pop("days")
 
         if "days" not in self["conference"] or len(self["conference"]["days"]) == 0:
             date = self.localize(self.conference_start()).replace(hour=start_hour)
