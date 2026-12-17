@@ -3,11 +3,14 @@
 
 import os
 import inspect
+import requests
 import dateutil
+from datetime import datetime, timedelta
 import pytz
 import optparse
 from voc import (
     Event,
+    Room,
     Schedule,
     Logger,
 )
@@ -20,9 +23,13 @@ from voc.tools import (
     git,
     write,
     gen_uuid,
+    gen_code,
 )
 
+from voc.spreadsheet import read_xlsx_rows, parse_date, parse_time
+
 from congress import Congress, Congress_HMC
+from locations.mhc import MHC
 
 x = 40
 xc3 = "40C3"
@@ -253,6 +260,76 @@ def create_block_schedule():
     block_schedule.export("block")
 
 
+# Orga Assembly: team meetings & workshops, maintained by the crew sessions team in
+# "crew_sessions/40C3 Teammeetings und Workshops.xlsx" on cloud.cccv.de.
+# Download URL of its read-only share (…/s/<token>/download), set in .env
+ORGA_MEETINGS_XLSX_URL = os.getenv("ORGA_MEETINGS_XLSX_URL")
+
+# spreadsheet "Raum" value → Room; values not listed here become plain rooms named as written.
+# Rooms that are also in the merged schedule use its names and guids
+ORGA_ASSEMBLY_ROOMS = {
+    "Vortragsaal": Stages.MODIFY,  # Chicago
+    "Vortragssaal": Stages.MODIFY,
+    "access": Stages.ACCESS,
+    "Späti": Rooms.SPAETI,
+    "Späti Bühne": Rooms.SPAETI,
+    "A4.3": MHC.Meeting.A4_3,
+    "Kopenhagen 3": MHC.Conference.KOPENHAGEN_3,
+    "Prag": MHC.Conference.PRAG,
+    "Shanghai": MHC.Conference.SHANGHAI,
+    "St. Petersburg": MHC.Conference.ST_PETERSBURG,
+}
+
+
+def create_orga_assembly_schedule():
+    """Orga Assembly schedule (team meetings & workshops) from the crew sessions xlsx."""
+    if not ORGA_MEETINGS_XLSX_URL:
+        log.warning(" ORGA_MEETINGS_XLSX_URL not set, skipping orga assembly schedule")
+        return
+    r = requests.get(ORGA_MEETINGS_XLSX_URL, timeout=30)
+    r.raise_for_status()
+    rows = read_xlsx_rows(r.content)
+
+    schedule = Schedule.from_template(f"{xc3} Orga Assembly", xc3, year, 12, 26, days_count=5)
+    rooms = {}
+
+    for row in rows:
+        try:
+            start = tz.localize(datetime.combine(parse_date(row["Datum"]), parse_time(row["Uhrzeit"])))
+            duration = int(float(row["Dauer (min)"]))
+        except (KeyError, ValueError) as e:
+            log.warning(f" Skipping orga assembly row {row}: {e!r}")
+            continue
+
+        title = row.get("Titel")
+        if not title:
+            log.warning(f" Skipping orga assembly row without title: {row}")
+            continue
+
+        room_name = row.get("Raum") or "TBA"
+        if room_name not in rooms:
+            rooms[room_name] = ORGA_ASSEMBLY_ROOMS.get(room_name) or Room(name=room_name, guid=gen_uuid(f"{xc3}-orga-room-{room_name}"))
+            # add_event() only creates the room on the day, the conference room list needs add_room()
+            schedule.add_room(rooms[room_name])
+        room = rooms[room_name]
+
+        guid = gen_uuid(f"{xc3}-orga-{start.isoformat()}-{room_name}-{title}")
+        schedule.add_event(Event(
+            title=title,
+            start=start,
+            end=start + timedelta(minutes=duration),
+            guid=guid,
+            code=gen_code(guid),
+            room=room,
+            track=row.get("Team") or None,
+            type="meeting",
+            data={},
+        ))
+
+    schedule.print_stats()
+    schedule.export("orga-assembly")
+
+
 def create_himmel_schedule(fahrplan):
     himmel_schedule = fahrplan.copy("Himmel")
     # TODO: keys must match the room names in the 40C3 fahrplan (hub API)
@@ -317,6 +394,10 @@ def cron():
     # create_buildupteardown_schedule()
     create_himmel_schedule(voc)
     create_himmel_door_schedule(voc)
+    try:
+        create_orga_assembly_schedule()
+    except Exception as e:
+        log.error(f"Orga assembly schedule failed: {e}")
 
     try:
         everything = conference.hub.schedule()
