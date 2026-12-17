@@ -457,7 +457,7 @@
             "type": "string",
             "anyOf": [
               { "const": "DO_NOT_RECORD", "description": "The speakers opted out of recording this event. A missing flag does not mean the event will be recorded: that depends on the room (`Room.features.recording`) and the conference. Corresponds to `do_not_record: true` in schedule.json v1 and `<recording><optout>true</optout></recording>` in schedule.xml." },
-              { "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$", "description": "Other flag, in UPPER_SNAKE_CASE." }
+              { "$ref": "#/definitions/Flag", "description": "Other flag, in UPPER_SNAKE_CASE." }
             ]
           },
           "uniqueItems": true
@@ -719,6 +719,18 @@
             { "$ref": "#/definitions/RoomGrouping" }
           ]
         },
+        "flags": {
+          "type": "array",
+          "description": "Flags that apply to this room. Missing or empty means no flags are set. Consumers ignore flags they do not know. Same UPPER_SNAKE_CASE format as `Event.flags`.",
+          "items": {
+            "type": "string",
+            "anyOf": [
+              { "const": "PARALLEL_EVENTS", "description": "Several events may take place in this room at the same time, e.g. at the tables of a workshop area or in a space for self-organized sessions. Overlapping events in this room are intended, not an error: consumers show them side by side, and validators do not warn about them. Without this flag, overlapping events are still valid, but validators may warn about them, and consumers should still show all of them. Corresponds to `booking_mode: multi_bookable` in the hub." },
+              { "$ref": "#/definitions/Flag", "description": "Other flag, in UPPER_SNAKE_CASE." }
+            ]
+          },
+          "uniqueItems": true
+        },
         "meta": {
           "$ref": "#/definitions/Meta"
         }
@@ -782,6 +794,11 @@
       "description": "A permanent, URL-friendly identifier for an object in the context of this conference.",
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9_-]*[a-z0-9]$"
+    },
+    "Flag": {
+      "description": "A flag on an object, e.g. `Event.flags` or `Room.flags`, in UPPER_SNAKE_CASE.",
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$"
     },
     "GeoJSON": {
       "title": "GeoJSON",

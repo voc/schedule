@@ -233,25 +233,45 @@ def test_unknown_event_field_outside_meta_is_still_rejected(published):
 
 # --- flags --------------------------------------------------------------------------
 
+def event(doc):
+    return doc['schedule']['events'][0]
+
+
+def room(doc):
+    return doc['schedule']['conference']['rooms'][0]
+
+
+FLAG_TARGETS = pytest.mark.parametrize('target', [event, room], ids=['event', 'room'])
+
+
+@FLAG_TARGETS
 @pytest.mark.parametrize('flags', [[], ['DO_NOT_RECORD'], ['DO_NOT_RECORD', 'DO_NOT_STREAM'], ['FOO2']])
-def test_flags_are_valid(published, flags):
-    published['schedule']['events'][0]['flags'] = flags
+def test_flags_are_valid(published, target, flags):
+    target(published)['flags'] = flags
     assert_valid(published)
 
 
+@FLAG_TARGETS
 @pytest.mark.parametrize('flag', ['do_not_record', 'Do_Not_Record', 'DO-NOT-RECORD', '_FOO', 'FOO_', ''])
-def test_flags_must_be_upper_snake_case(published, flag):
-    published['schedule']['events'][0]['flags'] = [flag]
-    assert_invalid(published, 'is not valid under any of the given schemas')
+def test_flags_must_be_upper_snake_case(published, target, flag):
+    target(published)['flags'] = [flag]
+    assert_invalid(published, 'does not match')
 
 
-def test_flags_must_be_unique(published):
-    published['schedule']['events'][0]['flags'] = ['DO_NOT_RECORD', 'DO_NOT_RECORD']
+def test_room_may_allow_parallel_events(published):
+    room(published)['flags'] = ['PARALLEL_EVENTS']
+    assert_valid(published)
+
+
+@FLAG_TARGETS
+def test_flags_must_be_unique(published, target):
+    target(published)['flags'] = ['DO_NOT_RECORD', 'DO_NOT_RECORD']
     assert_invalid(published, 'non-unique elements')
 
 
-def test_flags_must_be_an_array(published):
-    published['schedule']['events'][0]['flags'] = 'DO_NOT_RECORD'
+@FLAG_TARGETS
+def test_flags_must_be_an_array(published, target):
+    target(published)['flags'] = 'DO_NOT_RECORD'
     assert_invalid(published, "is not of type 'array'")
 
 
