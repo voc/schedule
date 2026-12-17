@@ -105,11 +105,21 @@ uv sync
 
 ## Local usage for 40C3
 
-https://c3voc.de/wiki/events:40c3:schedule
+- https://c3voc.de/wiki/events:40c3:schedule – data flow and all export URLs
+- https://events.ccc.de/congress/2026/hub/en/wiki/schedule/ – public overview of the schedule URLs
+- Fahrplan (main halls): https://fahrplan.events.ccc.de/congress/2026/schedules/fahrplan.xml (also `fahrplan.json`, `fahrplan.v2.json`)
+- merged schedule incl. assemblies and self-organized sessions: https://fahrplan.events.ccc.de/congress/2026/schedules/schedule.xml (also `schedule.json`, `schedule.v2.json`); use its room list for room names and guids
 
 ```bash
 mkdir 40C3
 ./schedule_40C3.py -t create_block_schedule -t create_buildupteardown_schedule
+```
+
+The Orga Assembly schedule (team meetings & workshops) needs the share URL of its spreadsheet in `.env`:
+
+```bash
+source .env   # export ORGA_MEETINGS_XLSX_URL=https://cloud.cccv.de/s/<token>/download
+./schedule_40C3.py -t create_orga_assembly_schedule
 ```
 
 ## History
