@@ -356,11 +356,13 @@ class Schedule(dict):
                 if room not in day["rooms"]:
                     day["rooms"][room] = list()
         elif isinstance(room, Room):
-            if room.name in self._room_ids and self._room_ids[room.name] == room.guid:
+            # same guid as in the conference room list, which falls back to one derived from the name
+            data = room.json()
+            if room.name in self._room_ids and self._room_ids[room.name] == data["guid"]:
                 # we know this room already, so return early
                 return
-            self.conference("rooms").append(room.json())
-            self._room_ids[room.name] = room.guid
+            self.conference("rooms").append(data)
+            self._room_ids[room.name] = data["guid"]
             self.add_room(room.name)
         # otherwise add new room dict to conference
         elif "name" in room:
