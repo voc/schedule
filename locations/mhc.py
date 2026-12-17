@@ -207,6 +207,8 @@ class Office:
     EM_PLB_1 = Room(name='Projektleitungsbüro 1', description='Counter davor', area=15, location=MHC.EM['OG'], guid='44d96fb8-182d-5800-9a60-b0107e577228')
     EM_PLB_2 = Room(name='Projektleitungsbüro 2', description='Counter davor', area=14, location=MHC.EM['OG'], guid='8e1e9813-a77e-54e7-8b19-8624ad986bd4')
     EM_PLB_3 = Room(name='Projektleitungsbüro 3', description='Counter davor', area=24, location=MHC.EM['OG'], guid='8043cb9d-e4f8-5568-956e-c436482b7caf')
+    EM_PLB_4 = Room(name='Projektleitungsbüro 4', location=MHC.EM['OG'], guid='8148c48d-1374-59f0-af53-80fd803a1452')
+    EM_PLB_5 = Room(name='Projektleitungsbüro 5', location=MHC.EM['OG'], guid='bec861a1-72ff-5063-b192-2c6bdc693b9d')
     EM_BUSINESS_CENTER = Room(name='Business Center (Eingang Mitte)', area=26, location=MHC.EM['OG'], guid='1156cff1-8200-5533-b140-28c2afa728e8')
     EM_BESPRECHUNGSRAUM = Room(name='Besprechungsraum (Eingang Mitte)', area=26, location=MHC.EM['OG'], guid='494ec950-05ba-506f-9a3d-f322b0200b66')
     PRESSECLUB = Room(name='Presseclub', description='an der Halle A4, Garderobe, Küche, Tresen, Empfangscounter', area=230, location=MHC.A4['2.OG'], guid='2c39617d-2a48-5e12-9600-94e7d5ba17a6')
