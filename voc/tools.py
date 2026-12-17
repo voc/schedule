@@ -92,6 +92,20 @@ def gen_uuid(value):
     return str(uuid.uuid5(NAMESPACE_VOC, str(value)))
 
 
+# pretalx code alphabet: upper case letters and digits without easily confused ones (0/O, 1/I, …)
+CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ3789"
+
+
+def gen_code(guid, length=6):
+    """Stable pretalx style event code (e.g. 'K3XRTM') derived from a guid."""
+    n = uuid.UUID(str(guid)).int
+    code = ""
+    for _ in range(length):
+        n, i = divmod(n, len(CODE_ALPHABET))
+        code += CODE_ALPHABET[i]
+    return code
+
+
 # deprecated, use Schedule.foreach_event() instead
 # TODO remove
 def foreach_event(schedule, func):
