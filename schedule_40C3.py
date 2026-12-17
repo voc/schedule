@@ -359,7 +359,9 @@ def create_orga_assembly_schedule():
 
         room_name = row.get("Raum") or "TBA"
         if room_name not in rooms:
-            rooms[room_name] = ORGA_ASSEMBLY_ROOMS.get(room_name) or Room(name=room_name)
+            rooms[room_name] = ORGA_ASSEMBLY_ROOMS.get(room_name) or Room(name=room_name, guid=gen_uuid(f"{xc3}-orga-room-{room_name}"))
+            # add_event() only creates the room on the day, the conference room list needs add_room()
+            schedule.add_room(rooms[room_name])
         room = rooms[room_name]
 
         guid = gen_uuid(f"{xc3}-orga-{start.isoformat()}-{room_name}-{title}")
