@@ -429,15 +429,15 @@ class Schedule(dict):
                 for event in day["rooms"][room]:
                     yield event if isinstance(event, Event) else Event(event)
 
-    def add_event(self, event: Event, options=None):
+    def add_event(self, event: Event, options=None, slug_prefix=False):
+        """Add event to its day and room. Without a slug one is generated from the title,
+        prefixed with the conference acronym (e.g. '40c3-title') only if slug_prefix is set."""
         day = self.get_day_from_time(event.start)
         if event.get("slug") is None:
-            slug_name = tools.normalise_string(event["title"])
-            event["slug"] = ("{acronym}-{id}-{name}" if False else "{acronym}-{name}").format(
-                acronym=self.conference()["acronym"],
-                id=event["id"],
-                name=slug_name,
-            )
+            slug = tools.normalise_string(event["title"])
+            if slug_prefix:
+                slug = f"{self.conference()['acronym']}-{slug}"
+            event["slug"] = slug
 
         if event.get("room") is None:
             raise ScheduleException("Event has no room assigned: " + event["title"])
