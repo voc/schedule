@@ -267,11 +267,14 @@ def create_block_schedule():
 # Download URL of its read-only share (…/s/<token>/download), set in .env
 ORGA_MEETINGS_XLSX_URL = os.getenv("ORGA_MEETINGS_XLSX_URL")
 
-# spreadsheet "Raum" value → Room; values not listed here become plain rooms named as written
+# spreadsheet "Raum" value → Room; values not listed here become plain rooms named as written.
+# Rooms that are also in the merged schedule use its names and guids
 ORGA_ASSEMBLY_ROOMS = {
-    "Vortragsaal": MHC.Conference.CHICAGO,
-    "Vortragssaal": MHC.Conference.CHICAGO,
+    "Vortragsaal": Stages.MODIFY,  # Chicago
+    "Vortragssaal": Stages.MODIFY,
     "access": Stages.ACCESS,
+    "Späti": Rooms.SPAETI,
+    "Späti Bühne": Rooms.SPAETI,
     "A4.3": MHC.Meeting.A4_3,
     "Kopenhagen 3": MHC.Conference.KOPENHAGEN_3,
     "Prag": MHC.Conference.PRAG,
