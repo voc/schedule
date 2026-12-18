@@ -158,7 +158,7 @@ def create_buildupteardown_schedule():
                     type="buildupteardown",
                     # TODO why do we need an empty dict here? Otherwise no new instances are created
                     data={}
-                ))
+                ), {"slug_acronym_prefix": True})
 
     buildupteardown_schedule.export("buildupteardown")
 
@@ -238,7 +238,8 @@ def create_block_schedule():
                         type="block",
                         # TODO why do we need an empty dict here? Otherwise no new instances are created
                         data=dict()
-                    )
+                    ),
+                    {"slug_acronym_prefix": True},
                 )
 
     #block_schedule.print_stats()

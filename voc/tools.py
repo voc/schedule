@@ -146,15 +146,16 @@ def copy_base_structure_list(subtree, level):
 
 def normalise_string(string):
     string = string.lower()
-    string = string.replace(u"ä", 'ae')
-    string = string.replace(u'ö', 'oe')
-    string = string.replace(u'ü', 'ue')
-    string = string.replace(u'ß', 'ss')
+    string = string.replace("ä", 'ae')
+    string = string.replace('ö', 'oe')
+    string = string.replace('ü', 'ue')
+    string = string.replace('ß', 'ss')
+    # TODO: what about dropping 'und', 'and', '&', '+'
     string = re.sub('\\W+', '\\_', string.strip())  # replace whitespace with _
     string = string.replace('_-_', '-')
     # string = filter(unicode.isalnum, string)
     string = re.sub('[^a-z0-9_]+', '', string) # TODO: is this not already done with \W+  line above?
-    string = string.strip('_')  # remove trailing _
+    string = string.strip('_')  # remove leading and trailing _
 
     return string
 
