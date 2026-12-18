@@ -113,4 +113,6 @@ class Congress_HMC(Congress):
         VHD        = Room(location=MHC.B7["EG"], name='Information', description='C3VOC Hel(l|p)desk', guid='a5b0b1c5-2872-48ee-a7ef-80252af0f76b', char='VHD')
         # hub room of the Spätverkauf assembly, as in the merged schedule
         SPAETI     = Room(name='Späti x Komona',                                                 guid='82590838-31c9-4dd4-bf3b-35a01aea09a9')
+        # merch team backoffice, room and guid as in 40C3_Räume (Halle A1, EG)
+        FOC        = Room(location=MHC.A1["EG"], name='Backoffice Merch (FOC)',                 guid='47a657d1-62eb-5eba-acab-8b9cba8d8056', char='FOC')
         E          = Room(name='Everywhere',                                                     guid='7abcfbfd-4b2f-4fc4-8e6c-6ff854d4936f', char='∀')
