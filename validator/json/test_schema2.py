@@ -354,6 +354,11 @@ def test_mime_type_may_carry_parameters(streaming):
     assert_valid(streaming)
 
 
+def test_unknown_link_type_is_rejected(streaming):
+    streaming['schedule']['conference']['links'][0]['type'] = 'FOO'
+    assert_invalid(streaming, "'FOO' is not valid under any of the given schemas")
+
+
 def test_unknown_room_property_is_still_rejected(streaming):
     streaming['schedule']['conference']['rooms'][0]['streams'] = []
     assert_invalid(streaming, "Additional properties are not allowed ('streams' was unexpected)")

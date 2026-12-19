@@ -795,25 +795,26 @@
       "properties": {
         "type": {
           "type": "string",
-          "enum": [
-            "SLIDES",
-            "PAPER",
-            "WEB",
-            "BLOG",
-            "ARTICLE",
-            "BOOK",
-            "MEDIA",
-            "RELATED",
-            "FEEDBACK",
-            "ORIGIN",
-            "ACTIVITYPUB",
-            "ATPROTO",
-            "SCHEDULE",
-            "VOLUNTEER",
-            "SUPPORT",
-            "LIVESTREAM",
-            "VIDEO_STREAM",
-            "AUDIO_STREAM"
+          "description": "Kind of resource the link points to.",
+          "oneOf": [
+            { "const": "SLIDES",       "description": "Presentation slides of the talk." },
+            { "const": "PAPER",        "description": "Scientific or academic paper the talk is based on or references." },
+            { "const": "WEB",          "description": "Generic website about the event, speaker or project." },
+            { "const": "BLOG",         "description": "Blog post related to the event." },
+            { "const": "ARTICLE",      "description": "Press or news article about the event." },
+            { "const": "BOOK",         "description": "Book related to the talk." },
+            { "const": "MEDIA",        "description": "Recording or other media of the event, e.g. on media.ccc.de." },
+            { "const": "RELATED",      "description": "Related resource that fits no other type." },
+            { "const": "FEEDBACK",     "description": "Page where attendees can give feedback." },
+            { "const": "ORIGIN",       "description": "Canonical source of this entry in the planning system, e.g. an upstream pretalx instance." },
+            { "const": "ACTIVITYPUB",  "description": "Fediverse account or post, e.g. for discussion." },
+            { "const": "ATPROTO",      "description": "AT Protocol account or post." },
+            { "const": "SCHEDULE",     "description": "Human-readable schedule (Fahrplan)." },
+            { "const": "VOLUNTEER",    "description": "Volunteer page or information related to volunteering at the event." },
+            { "const": "SUPPORT",      "description": "Help, care or awareness team." },
+            { "const": "LIVESTREAM",   "description": "Web page with a stream player, e.g. on streaming.media.ccc.de; not a direct stream URL." },
+            { "const": "VIDEO_STREAM", "description": "Direct video stream URL, e.g. an HLS playlist. Requires mimeType." },
+            { "const": "AUDIO_STREAM", "description": "Direct audio-only stream URL, e.g. an HLS playlist. Requires mimeType." }
           ]
         },
         "url": {
