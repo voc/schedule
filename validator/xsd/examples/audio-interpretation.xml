@@ -22,11 +22,11 @@
         <title>Listening in: live interpretation for conference talks</title>
         <subtitle></subtitle>
         <type>Talk</type>
-        <date>2024-12-27T11:00:00+00:00</date>
+        <date>2024-12-27T11:00:00Z</date>
         <start>11:00</start>
         <duration>00:30</duration>
         <abstract>Most talks at our events are held in English or German, yet a large part of the audience would rather listen in another language. This talk shows how a volunteer team interprets talks live into several languages, how the audio reaches listeners in the hall and on the stream, and how schedule data can tell apps which languages are on offer for each talk.</abstract>
-        <slug>democon-listening-in-live-interpretation</slug>
+        <slug>listening-in-live-interpretation</slug>
         <track>Phased</track>
         <persons>
           <person guid="0e1d3b4c-1111-5a6b-8c9d-0123456789ab">Jane Doe</person>
@@ -37,9 +37,9 @@
           <optout>false</optout>
           <audios>
             <!-- original audio has the same language as the event -->
-            <audio language="en" type="original" ref="#Room_0_Floor" />
-            <audio language="de" type="interpretation" ref="#Room_1_DE_EN" />
-            <audio language="pt-BR" type="interpretation" ref="#Room_2_Third" />
+            <audio language="en" type="original" />
+            <audio language="de" type="interpretation" />
+            <audio language="pt-BR" type="interpretation" />
           </audios>
         </recording>
         <links/>

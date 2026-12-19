@@ -281,9 +281,9 @@
           { "url": "https://example.net/", "title": "foo bar" },
           { "type": "ORIGIN", "url": "https://fahrplan.events.ccc.de/congress/2024/fahrplan/talk/HQCCYH/"},
           { "type": "FEEDBACK", "url": "https://fahrplan.events.ccc.de/congress/2024/fahrplan/talk/HQCCYH/feedback/" },
-          /* original audio has the same language(s) as the event */
-          { "type": "AUDIO_STREAM", "languages": ["en"], "url": "https://audio.c3lingo.org/#Saal_1", "title": "Audio (original)", "mimeType": "text/html" },
-          { "type": "INTERPRETATION", "languages": ["de"], "url": "https://audio.c3lingo.org/#Saal_1_1_DE_EN", "title": "Audio (de)" },
+          /* original audio has the same language(s) as the event – should be dropped when archiving the schedule */
+          { "type": "LIVESTREAM",     "languages": ["en"],    "url": "https://audio.c3lingo.org/#Saal_1",         "title": "Audio (original)" },
+          { "type": "INTERPRETATION", "languages": ["de"],    "url": "https://audio.c3lingo.org/#Saal_1_1_DE_EN", "title": "Audio (de)" },
           { "type": "INTERPRETATION", "languages": ["pt-BR"], "url": "https://audio.c3lingo.org/#Saal_1_2_Third", "title": "Audio (pt-BR)" }
         ],
         "attachments": [
