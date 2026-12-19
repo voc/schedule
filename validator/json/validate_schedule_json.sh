@@ -1,7 +1,7 @@
 #!/bin/sh
 
 #check-jsonschema --schemafile schema2.json \
-#  ./examples/hub-schedule2.json
+#  ./examples/hub-schedule2.jsonc
 ./test_schema2.py
 
 #check-jsonschema --schemafile schema.json \

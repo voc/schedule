@@ -9,6 +9,7 @@ Run: ./test_schema2.py (needs uv), or: pip install pytest jsonschema && pytest v
 """
 import copy
 import json
+import re
 import urllib.request
 from functools import cache
 from pathlib import Path
@@ -33,13 +34,23 @@ REGISTRY = Registry(retrieve=retrieve)
 VALIDATOR = jsonschema.Draft202012Validator(SCHEMA, registry=REGISTRY, format_checker=jsonschema.Draft202012Validator.FORMAT_CHECKER)
 
 
+# a JSON string (kept as is) or a // or /* */ comment (removed); strings come first, so `//` in URLs is kept
+JSONC_TOKEN = re.compile(r'("(?:[^"\\]|\\.)*")|//[^\n]*|/\*.*?\*/', re.DOTALL)
+
+
+def strip_comments(text):
+    """Turn JSONC (JSON with // and /* */ comments) into plain JSON."""
+    return JSONC_TOKEN.sub(lambda m: m.group(1) or '', text)
+
+
 def load(name):
-    return json.loads((HERE / 'examples' / name).read_text())
+    text = (HERE / 'examples' / name).read_text()
+    return json.loads(strip_comments(text) if name.endswith('.jsonc') else text)
 
 
 @pytest.fixture
 def published():
-    return load('hub-schedule2.json')
+    return load('hub-schedule2.jsonc')
 
 
 @pytest.fixture
@@ -67,11 +78,16 @@ def assert_invalid(doc, expected):
     assert any(expected in m for m in msgs), f'{expected!r} not in:\n' + '\n'.join(m[:200] for m in msgs)
 
 
+def test_strip_comments_keeps_strings():
+    text = '{"url": "https://example.org/a/*b*/", // line\n /* block\n */ "t": "say \\"//\\""}'
+    assert json.loads(strip_comments(text)) == {'url': 'https://example.org/a/*b*/', 't': 'say "//"'}
+
+
 def test_schema_is_valid_draft2020_12():
     jsonschema.Draft202012Validator.check_schema(SCHEMA)
 
 
-@pytest.mark.parametrize('name', sorted(p.name for p in (HERE / 'examples').glob('*-schedule2.json')))
+@pytest.mark.parametrize('name', sorted(p.name for p in (HERE / 'examples').glob('*-schedule2.json*')))
 def test_examples_are_valid(name):
     assert_valid(load(name))
 
