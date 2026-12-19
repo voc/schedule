@@ -359,6 +359,17 @@ def test_unknown_link_type_is_rejected(streaming):
     assert_invalid(streaming, "'FOO' is not valid under any of the given schemas")
 
 
+@pytest.mark.parametrize('value', ['EXCLUSIVE', 'CONCURRENT'])
+def test_room_scheduling_is_valid(streaming, value):
+    streaming['schedule']['conference']['rooms'][0]['features'] = {'scheduling': value}
+    assert_valid(streaming)
+
+
+def test_unknown_room_scheduling_is_rejected(streaming):
+    streaming['schedule']['conference']['rooms'][0]['features'] = {'scheduling': 'PARALLEL'}
+    assert_invalid(streaming, "'PARALLEL' is not valid under any of the given schemas")
+
+
 def test_unknown_room_property_is_still_rejected(streaming):
     streaming['schedule']['conference']['rooms'][0]['streams'] = []
     assert_invalid(streaming, "Additional properties are not allowed ('streams' was unexpected)")

@@ -754,6 +754,15 @@
             "RECORDING_NOT_POSSIBLE", 
             "UNKNOWN"
           ]
+        },
+        "scheduling": {
+          "type": "string",
+          "description": "Whether events in this room may overlap in time. Missing means `EXCLUSIVE`.",
+          "default": "EXCLUSIVE",
+          "oneOf": [
+            { "const": "EXCLUSIVE", "description": "Default. One event at a time: events in this room should not overlap. Overlapping events are still valid, but validators may warn about them, and consumers should still show all of them." },
+            { "const": "CONCURRENT", "description": "Several events may take place in this room at the same time, e.g. at the tables of a workshop area or in a space for self-organized sessions. Overlapping events are intended, not an error: consumers show them side by side, and validators do not warn about them." }
+          ]
         }
       }
     },
