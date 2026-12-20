@@ -218,6 +218,7 @@ class Office:
     EO_PLB_C5 = Room(name='Projektleitungsbüro C5', description='Counter davor, Fenster nach Hof', area=10, location=MHC.EO['EG'], guid='9b8c4403-741a-5a9a-aa08-c040823057f4')
     EO_PLB_C6 = Room(name='Projektleitungsbüro C6', description='Counter davor, Fenster zum Hof', area=10, location=MHC.EO['EG'], guid='1eeb1935-bbcd-504f-a49f-d54027ff99be')
     EO_PLB_C7 = Room(name='Projektleitungsbüro C7', description='Counter davor', area=10, location=MHC.EO['EG'], guid='c38a3885-47af-5bbd-b555-6b0323e18d0c')
+    EO_BESPRECHUNGSRAUM_FO_ZG = Room(name='Besprechungsraum FO ZG', location=MHC.EO['ZG'], guid='bc2381b8-a555-5a55-b0ba-78dd30422948')
     EO_BUSINESS_CENTER = Room(name='Business Center (Eingang Ost)', description='Glasfront zum Foyer Eingang Ost', area=11, location=MHC.EO['EG'], guid='49e1c44e-6476-54c8-b5db-8aa3208fec80')
     EO_GEBETSRAUM = Room(name='Gebetsraum', description='Waschgelegenheit', location=MHC.EO['EG'], guid='524357fd-5b2b-5ad1-9ddd-f50f0eb6e9ee')
 
