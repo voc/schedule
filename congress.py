@@ -107,6 +107,13 @@ class Congress_HMC(Congress):
         MODIFY     = MHC.Conference.CHICAGO.use(   name='modify',                                                  char='M', stream='s5')
         SZB        = Room(location=MHC.B4["OG"],   name='Sendezentrum Bühne', guid='5c5eabea-d2b4-515a-8df6-d10b05f70b88', char='S', stream='s6', capacity=70)
 
+    class SoS:
+        SHANGHAI   = MHC.Conference.SHANGHAI.use(     name='SoS Shanghai',      capacity=58)
+        PETERSBURG = MHC.Conference.ST_PETERSBURG.use(name='SoS Petersburg',    capacity=58)
+        PRAG       = MHC.Conference.PRAG.use(         name='SoS Prag',          capacity=84)
+        A1a        = Room(location=MHC.A1["EG"],      name='SoS Workshop A1.a', capacity=48, guid='51ca6c4d-f56a-4927-b25c-d5da5ace6f63')
+        A1b        = Room(location=MHC.A1["EG"],      name='SoS Lecture A1.b',  capacity=98, guid='51ca6c4d-f56a-4927-b25c-d5da5ace6f64')
+
     # see saal coordination xls
     class Rooms:
         VO         = Room(location=MHC.B7["ZG"], name='B7.1',        description='C3VOC Office', guid='a5b0b1c5-2872-48ee-a7ef-80252af0f76c', char='VO')
@@ -114,5 +121,5 @@ class Congress_HMC(Congress):
         # hub room of the Spätverkauf assembly, as in the merged schedule
         SPAETI     = Room(name='Späti x Komona',                                                 guid='82590838-31c9-4dd4-bf3b-35a01aea09a9')
         # merch team backoffice, room and guid as in 40C3_Räume (Halle A1, EG)
-        FOC        = Room(location=MHC.A1["EG"], name='Backoffice Merch (FOC)',                 guid='47a657d1-62eb-5eba-acab-8b9cba8d8056', char='FOC')
+        FOC        = Room(location=MHC.A1["EG"], name='Backoffice Merch (FOC)',                  guid='47a657d1-62eb-5eba-acab-8b9cba8d8056', char='FOC')
         E          = Room(name='Everywhere',                                                     guid='7abcfbfd-4b2f-4fc4-8e6c-6ff854d4936f', char='∀')
