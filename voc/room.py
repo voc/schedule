@@ -58,15 +58,19 @@ class Room:
         return self.guid or gen_uuid(self.name)
 
     def json(self):
-        return self.graphql()
+        return {
+            'name': self.name,
+            'guid': self.uid,
+            'description': self.location_name or self.description,
+            'slug': normalise_string(self.name.replace('.', '')).replace('_', '-'),
+        }
 
     def graphql(self):
         return {
             'name': self.name,
             'guid': self.uid,
             'description': self.description,
-            # 'stream_id': room.stream,
-            'slug': normalise_string(self.name.lower()),
+            'stream_id': self.stream,
             'meta': {'location': self.location_name},
         }
 

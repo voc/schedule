@@ -144,18 +144,26 @@ def copy_base_structure_list(subtree, level):
     return ret
 
 
-def normalise_string(string):
+def normalise_string(string, options=None):
     string = string.lower()
     string = string.replace("ä", 'ae')
     string = string.replace('ö', 'oe')
     string = string.replace('ü', 'ue')
     string = string.replace('ß', 'ss')
     # TODO: what about dropping 'und', 'and', '&', '+'
-    string = re.sub('\\W+', '\\_', string.strip())  # replace whitespace with _
+    if options and 'drop_and' in options and options['drop_and']:
+        string = string.replace(' und ', ' ')
+        string = string.replace(' and ', ' ')
+        string = string.replace(' & ', ' ')
+        string = string.replace(' + ', ' ')
+    if options and 'slug_dashes' in options and options['slug_dashes']:
+        string =  re.sub('\\W+', '\\-', string.strip()) # replace whitespace with -
+    else:
+        string = re.sub('\\W+', '\\_', string.strip())  # replace whitespace with _
     string = string.replace('_-_', '-')
     # string = filter(unicode.isalnum, string)
-    string = re.sub('[^a-z0-9_]+', '', string) # TODO: is this not already done with \W+  line above?
-    string = string.strip('_')  # remove leading and trailing _
+    string = re.sub('[^a-z0-9-_]+', '', string) # TODO: is this not already done with \W+  line above?
+    string = string.strip('_').strip('-')  # remove leading and trailing _ and -
 
     return string
 

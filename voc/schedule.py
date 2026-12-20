@@ -443,7 +443,7 @@ class Schedule(dict):
         prefixed with the conference acronym (e.g. '40c3-title') only if options.slug_acronym_prefix is set."""
         day = self.get_day_from_time(event.start)
         if event.get("slug") is None:
-            slug = tools.normalise_string(event["title"])
+            slug = tools.normalise_string(event["title"], options)
             if options and options.get("slug_acronym_prefix"):
                 slug = f"{self.conference()['acronym']}-{slug}"
             event["slug"] = slug
