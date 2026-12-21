@@ -3,38 +3,54 @@ name: CI
 on:
   workflow_dispatch:
   pull_request:
-    branches: [ master ]
     paths:
-      - '**.json'
+      - 'validator/json/**'
+      - '.github/workflows/validate.yml'
   push:
     branches: [ master ]
     paths:
-      - '**.json'
+      - 'validator/json/**'
+      - '.github/workflows/validate.yml'
+
+permissions:
+  contents: read
 
 jobs:
   validate-jsons:
     name: Validate JSON files against schema
     runs-on: ubuntu-latest
     steps:
+    - uses: actions/checkout@v7.0.0
+
+    - uses: actions/setup-python@v6
+      with:
+        python-version: '3.13'
 
     - name: Install check-jsonschema
-      run: pip install check-jsonschema
-
-    - uses: actions/checkout@v7.0.0
-      with:
-        fetch-depth: 0
+      run: python -m pip install check-jsonschema
 
     - name: Validate schedule2 examples against schema2
       run: |
         check-jsonschema --schemafile validator/json/schema2.json \
           validator/json/examples/*-schedule2.json
 
-    - name: Run schema2 rule tests
-      run: |
-        pip install pytest jsonschema
-        pytest validator/json
-
     - name: Validate schedule1-json examples against schema1
       run: |
         check-jsonschema --schemafile validator/json/schema.json \
           validator/json/examples/pretalx-democon.json
+
+  schema-tests:
+    name: Test schedule schemas
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7.0.0
+
+    - uses: actions/setup-python@v6
+      with:
+        python-version: '3.13'
+
+    - name: Install test dependencies
+      run: python -m pip install pytest jsonschema
+
+    - name: Run schema rule tests (including JSONC examples)
+      run: python -m pytest validator/json

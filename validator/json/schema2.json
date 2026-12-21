@@ -1,7 +1,7 @@
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://c3voc.de/schema/schedule2",
-  "version": "beta-1",
+  "version": "beta-2",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -41,11 +41,7 @@
         "state": {
           "description": "The state of the schedule, indicating whether it is a draft or has been published.",
           "type": "string",
-          "enum": [
-            "DRAFT",
-            "PUBLISHED",
-            "ARCHIVED"
-          ]
+          "enum": ["DRAFT", "PUBLISHED", "ARCHIVED"]
         },
         "baseUrl": {
           "description": "Base URL for the conference schedule system",
@@ -58,10 +54,7 @@
         "events": {
           "type": "array",
           "items": {
-            "oneOf": [
-              { "$ref": "#/definitions/Event" },
-              { "$ref": "#/definitions/MetaEvent" }
-            ]
+            "oneOf": [{ "$ref": "#/definitions/Event" }, { "$ref": "#/definitions/MetaEvent" }]
           }
         },
         "persons": {
@@ -101,13 +94,7 @@
     "Conference": {
       "type": "object",
       "title": "Conference",
-      "required": [
-        "title",
-        "acronym",
-        "days",
-        "start",
-        "end"
-      ],
+      "required": ["title", "acronym", "days", "start", "end"],
       "additionalProperties": false,
       "properties": {
         "acronym": {
@@ -122,20 +109,19 @@
           "$ref": "#/definitions/LocalizableString"
         },
         "start": {
-          "type": "string",
-          "format": "date-time"
+          "$ref": "#/definitions/DateTime"
         },
         "end": {
-          "type": "string",
-          "format": "date-time"
+          "$ref": "#/definitions/DateTime"
         },
         "timeZone": {
           "type": "object",
           "properties": {
             "name": {
               "type": "string",
-              "examples": ["Europe/Amsterdam", "Europe/Berlin", "UTC"],
-              "pattern": "^([A-Z][a-z]+/[A-Z][a-z]+)|UTC$"
+              "description": "IANA time zone database name (tzdb), e.g. as listed in https://en.wikipedia.org/wiki/List_of_tz_database_time_zones. The pattern only checks the syntax, not that the zone exists.",
+              "examples": ["Europe/Amsterdam", "Europe/Berlin", "America/New_York", "US/Pacific", "UTC"],
+              "pattern": "^[A-Z][A-Za-z0-9_+-]*(/[A-Z][A-Za-z0-9_+-]*)*$"
             }
           }
         },
@@ -183,24 +169,18 @@
             "name": {
               "type": "string",
               "description": "Short name or acronym of the organisation hosting the conference",
-              "examples": [
-                "CCC"
-              ]
+              "examples": ["CCC"]
             },
             "title": {
               "type": "string",
               "description": "Full name of the organisation hosting the conference",
-              "examples": [
-                "Chaos Computer Club e.V."
-              ]
+              "examples": ["Chaos Computer Club e.V."]
             },
             "url": {
               "type": "string",
               "format": "uri",
-              "examples": [
-                "https://ccc.de"
-              ]
-            } 
+              "examples": ["https://ccc.de"]
+            }
           }
         },
         "sameAs": {
@@ -210,9 +190,7 @@
             "format": "uri"
           },
           "description": "Alternate URIs identifying this conference.",
-          "examples": [
-            "https://www.wikidata.org/wiki/Q141455450"
-          ]
+          "examples": ["https://www.wikidata.org/wiki/Q141455450"]
         },
         "partOf": {
           "type": "array",
@@ -221,9 +199,14 @@
             "format": "uri"
           },
           "description": "URIs identifying the parent conference/series/etc.",
-          "examples": [
-            "https://www.wikidata.org/wiki/Q141455450"
-          ]
+          "examples": ["https://www.wikidata.org/wiki/Q141455450"]
+        },
+        "links": {
+          "description": "Further links for this conference, e.g. blog, schedule, volunteer system, recordings, care/help team, or other connected services.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Reference"
+          }
         },
         "defaults": {
           "type": "object",
@@ -243,6 +226,7 @@
           "type": "array",
           "items": {
             "type": "object",
+            "additionalProperties": false,
             "properties": {
               "type": {
                 "type": "string",
@@ -279,6 +263,9 @@
                     "format": "color"
                   }
                 }
+              },
+              "meta": {
+                "$ref": "#/definitions/Meta"
               }
             },
             "required": ["name", "slug"]
@@ -291,8 +278,7 @@
           }
         },
         "meta": {
-          "type": "object",
-          "additionalProperties": true
+          "$ref": "#/definitions/Meta"
         },
         "days": {
           "type": "array",
@@ -314,12 +300,10 @@
           "format": "date"
         },
         "start": {
-          "type": "string",
-          "format": "date-time"
+          "$ref": "#/definitions/DateTime"
         },
         "end": {
-          "type": "string",
-          "format": "date-time"
+          "$ref": "#/definitions/DateTime"
         }
       },
       "required": ["date", "end", "start", "index"]
@@ -337,19 +321,14 @@
           "pattern": "^[A-Z0-9]+$"
         },
         "image": {
-          "oneOf": [
-            { "type": "null" },
-            { "$ref": "#/definitions/Image" }
-          ]
+          "oneOf": [{ "type": "null" }, { "$ref": "#/definitions/Image" }]
         },
         "start": {
-          "type": "string",
-          "format": "date-time",
+          "$ref": "#/definitions/DateTime",
           "examples": ["2020-12-14T09:00:00+01:00"]
         },
         "end": {
-          "type": "string",
-          "format": "date-time",
+          "$ref": "#/definitions/DateTime",
           "examples": ["2020-12-14T10:00:00+01:00"]
         },
         "duration": {
@@ -397,11 +376,21 @@
           ]
         },
         "languages": {
+          "description": "Languages of the event, ordered by relevance: the first entry is the primary language. May include sign languages, e.g. `gsg` (German Sign Language).",
           "type": ["array", "null"],
           "items": {
             "type": "string",
             "$ref": "#/definitions/Language"
-          }
+          },
+          "uniqueItems": true
+        },
+        "interpretations": {
+          "description": "Languages this event is interpreted into in real time, e.g. by c3lingo. Does not include the language(s) spoken on stage, which are `languages`.",
+          "type": ["array", "null"],
+          "items": {
+            "$ref": "#/definitions/Language"
+          },
+          "uniqueItems": true
         },
         "abstract": {
           "$ref": "#/definitions/LocalizableString"
@@ -442,17 +431,27 @@
             { "const": "CANCELED", "description": "Was scheduled, but will not take place. Schedule consumers should still display it, but strike through the event." },
             { "const": "DELETED", "description": "Removed from the schedule for other reasons; consumers should hide it." }
           ]
+        },
+        "flags": {
+          "type": "array",
+          "description": "Flags that apply to this event. Missing or empty means no flags are set. Consumers ignore flags they do not know. Further flags use the same UPPER_SNAKE_CASE format.",
+          "items": {
+            "type": "string",
+            "anyOf": [
+              {
+                "const": "DO_NOT_RECORD",
+                "description": "The speakers opted out of recording this event. A missing flag does not mean the event will be recorded: that depends on the room (`Room.features.recording`) and the conference. Corresponds to `do_not_record: true` in schedule.json v1 and `<recording><optout>true</optout></recording>` in schedule.xml."
+              },
+              { "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$", "description": "Other flag, in UPPER_SNAKE_CASE." }
+            ]
+          },
+          "uniqueItems": true
+        },
+        "meta": {
+          "$ref": "#/definitions/Meta"
         }
       },
-      "required": [
-        "abstract",
-        "guid",
-        "participants",
-        "subtitle",
-        "title",
-        "type",
-        "url"
-      ],
+      "required": ["abstract", "guid", "participants", "subtitle", "title", "type", "url"],
       "allOf": [
         {
           "$comment": "An event takes place either in a room or at a location, never both. Requiring one of them is enforced by PublishedEvent.",
@@ -461,18 +460,14 @@
         {
           "$comment": "An event not fully scheduled (it has a duration, or a start without an end) needs an explicit pre-schedule state.",
           "if": {
-            "anyOf": [
-              { "required": ["duration"] },
-              { "required": ["start"], "not": { "required": ["end"] } }
-            ]
+            "anyOf": [{ "required": ["duration"] }, { "required": ["start"], "not": { "required": ["end"] } }]
           },
           "then": {
             "required": ["state"],
             "properties": { "state": { "enum": ["DRAFT", "SUBMITTED", "WITHDRAWN", "ACCEPTED", "REJECTED"] } }
           }
         },
-        {
-          "$comment": "Event duration is redundant once start AND end are set.",
+        {          "$comment": "Event duration is redundant once start AND end are set.",
           "if": { "required": ["start", "end"] },
           "then": { "properties": { "duration": false } }
         }
@@ -488,18 +483,15 @@
           "description": "Main role of this person at the event",
           "type": "string",
           "default": "SPEAKER",
-          "enum": [
-            "SPEAKER",
-            "MODERATOR",
-            "CONTRIBUTOR",
-            "HOST",
-            "GUEST"
-          ]
+          "enum": ["SPEAKER", "MODERATOR", "CONTRIBUTOR", "HOST", "GUEST"]
         },
         "guid": {
           "type": "string",
           "format": "uuid",
-          "description": "Person UUID generated from email address via uuid5(NS_URL, 'acct:user@domain.tld') or random uuid4() if email not available"
+          "description": "Person UUID, if not available it can be generated from email address via uuid5(NS_URL, 'acct:user@domain.tld') or random uuid4() if email not available"
+        },
+        "meta": {
+          "$ref": "#/definitions/Meta"
         }
       },
       "required": ["name"]
@@ -525,10 +517,7 @@
       "properties": {
         "type": {
           "type": "string",
-          "enum": [
-            "BREAK",
-            "META"
-          ]
+          "enum": ["BREAK", "META"]
         },
         "title": {
           "type": "string"
@@ -541,22 +530,19 @@
           "format": "uuid"
         },
         "start": {
-          "type": "string",
-          "format": "date-time",
-          "examples": [
-            "2020-12-14T09:00:00+01:00"
-          ]
+          "$ref": "#/definitions/DateTime",
+          "examples": ["2020-12-14T09:00:00+01:00"]
         },
         "end": {
-          "type": "string",
-          "format": "date-time",
-          "examples": [
-            "2020-12-14T10:00:00+01:00"
-          ]
+          "$ref": "#/definitions/DateTime",
+          "examples": ["2020-12-14T10:00:00+01:00"]
         },
         "room": {
-          "$TODO": "should we allow multiple rooms for meta events?",  
+          "$TODO": "should we allow multiple rooms for meta events?",
           "$ref": "#/definitions/RoomReference"
+        },
+        "meta": {
+          "$ref": "#/definitions/Meta"
         }
       }
     },
@@ -570,7 +556,11 @@
         "guid": {
           "type": "string",
           "format": "uuid",
-          "description": "Person UUID generated from email address via uuid5(NS_URL, 'acct:user@domain.tld') or random uuid4() if email not available"
+          "description": "Person UUID, if not available it can be generated from email address via uuid5(NS_URL, 'acct:user@domain.tld') or random uuid4() if email not available"
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Z0-9]+$"
         },
         "url": {
           "type": "string",
@@ -587,9 +577,18 @@
           "items": {
             "$ref": "#/definitions/Reference"
           }
+        },
+        "meta": {
+          "$ref": "#/definitions/Meta"
         }
       },
       "required": ["name", "guid"]
+    },
+    "Meta": {
+      "title": "Additional data",
+      "description": "Optional, open object for data the schema does not model (yet), see docs/adr/0005-extensibility.md. Consumers may ignore it. Data that more than one producer or consumer needs should be proposed as a core field.",
+      "type": "object",
+      "additionalProperties": true
     },
     "RoomGrouping": {
       "type": "object",
@@ -660,18 +659,25 @@
         "geolocation": {
           "$ref": "#/definitions/GeoJSON"
         },
-        "sameAs":{
+        "sameAs": {
           "type": "array",
           "items": {
             "type": "string",
             "format": "uri"
           }
         },
+        "links": {
+          "description": "Further links for this room, e.g. its page in the conference hub, the livestream web player (LIVESTREAM) and direct audio/video livestream URLs (AUDIO_STREAM, VIDEO_STREAM, with mimeType).",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Reference"
+          }
+        },
         "parent": {
-          "$oneOf": [
-            { "$ref": "#/definitions/RoomReference" },
-            { "$ref": "#/definitions/RoomGrouping" }
-          ]
+          "$oneOf": [{ "$ref": "#/definitions/RoomReference" }, { "$ref": "#/definitions/RoomGrouping" }]
+        },
+        "meta": {
+          "$ref": "#/definitions/Meta"
         }
       },
       "required": ["name", "guid"]
@@ -699,14 +705,37 @@
         "recording": {
           "type": "string",
           "enum": [
-            "RECORD_BY_DEFAULT", 
-            "NOT_RECORDED_BY_DEFAULT", 
-            "RECORDING_FORBIDDEN", 
-            "RECORDING_NOT_POSSIBLE", 
+            "RECORD_BY_DEFAULT",
+            "NOT_RECORDED_BY_DEFAULT",
+            "RECORDING_FORBIDDEN",
+            "RECORDING_NOT_POSSIBLE",
             "UNKNOWN"
+          ]
+        },
+        "scheduling": {
+          "type": "string",
+          "description": "Whether events in this room may overlap in time. Missing means `EXCLUSIVE`.",
+          "default": "EXCLUSIVE",
+          "oneOf": [
+            {
+              "const": "EXCLUSIVE",
+              "description": "Default. One event at a time: events in this room should not overlap. Overlapping events are still valid, but validators may warn about them, and consumers should still show all of them."
+            },
+            {
+              "const": "CONCURRENT",
+              "description": "Several events may take place in this room at the same time, e.g. at the tables of a workshop area or in a space for self-organized sessions. Overlapping events are intended, not an error: consumers show them side by side, and validators do not warn about them."
+            }
           ]
         }
       }
+    },
+    "DateTime": {
+      "title": "Date and time with UTC offset (RFC 3339)",
+      "description": "Full date and time with seconds and a UTC offset or `Z`, e.g. `2025-12-27T10:30:00+01:00`. Local times without offset and dates without time are not allowed. The pattern enforces this also in validators that do not check `format`.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$",
+      "examples": ["2025-12-27T10:30:00+01:00", "2025-12-27T09:30:00Z"]
     },
     "Duration": {
       "title": "Duration (ISO8601)",
@@ -715,16 +744,16 @@
       "pattern": "^P(?!$)(?:\\d+Y)?(?:\\d+M)?(?:\\d+W)?(?:\\d+D)?(?:T(?=\\d)(?:\\d+H)?(?:\\d+M)?(?:\\d+(?:\\.\\d+)?S)?)?$"
     },
     "Language": {
-      "title": "ISO 639-1 language code",
+      "title": "BCP47 language tag",
+      "description": "A language tag as defined by BCP47 (RFC 5646) in its canonical form: the language subtag (ISO 639-1 if one exists, ISO 639-3 otherwise), optionally followed by script, region and further subtags. Plain ISO 639-1 codes stay valid.",
       "type": "string",
-      "examples": ["en", "de"],
-      "pattern": "^[a-z]{2}$",
-      "$TODO": "Should we add an enum list of language codes here?"
+      "examples": ["en", "de", "pt-BR", "zh-Hans", "es-419", "gsg"],
+      "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-[A-Za-z0-9]{1,8})*$"
     },
     "Slug": {
       "description": "A permanent, URL-friendly identifier for an object in the context of this conference.",
       "type": "string",
-      "pattern": "^[a-z0-9_-]+[a-z0-9]$"
+      "pattern": "^[a-z0-9][a-z0-9_-]*[a-z0-9]$"
     },
     "GeoJSON": {
       "title": "GeoJSON",
@@ -738,24 +767,42 @@
       "properties": {
         "type": {
           "type": "string",
-          "enum": [
-            "SLIDES",
-            "PAPER",
-            "WEB",
-            "BLOG",
-            "ARTICLE",
-            "BOOK",
-            "MEDIA",
-            "RELATED",
-            "FEEDBACK",
-            "ORIGIN",
-            "ACTIVITYPUB",
-            "ATPROTO"
+          "description": "Kind of resource the link points to.",
+          "oneOf": [
+            { "const": "SLIDES",       "description": "Presentation slides of the talk." },
+            { "const": "PAPER",        "description": "Scientific or academic paper the talk is based on or references." },
+            { "const": "WEB",          "description": "Generic website about the event, speaker or project." },
+            { "const": "BLOG",         "description": "Blog post related to the event." },
+            { "const": "ARTICLE",      "description": "Press or news article about the event." },
+            { "const": "BOOK",         "description": "Book related to the talk." },
+            { "const": "MEDIA",        "description": "Recording or other media of the event, e.g. on media.ccc.de." },
+            { "const": "RELATED",      "description": "Related resource that fits no other type." },
+            { "const": "FEEDBACK",     "description": "Page where attendees can give feedback." },
+            { "const": "ORIGIN",       "description": "Canonical source of this entry in the planning system, e.g. an upstream pretalx instance." },
+            { "const": "ACTIVITYPUB",  "description": "Fediverse account or post, e.g. for discussion." },
+            { "const": "ATPROTO",      "description": "AT Protocol account or post." },
+            { "const": "SCHEDULE",     "description": "Human-readable schedule (Fahrplan)." },
+            { "const": "VOLUNTEER",    "description": "Volunteer page or information related to volunteering at the event." },
+            { "const": "SUPPORT",      "description": "Help, care or awareness team." },
+            { "const": "LIVESTREAM",   "description": "Web page with a stream player, e.g. on streaming.media.ccc.de; not a direct stream URL." },
+            { "const": "VIDEO_STREAM", "description": "Direct video stream URL, e.g. an HLS playlist. Requires mimeType." },
+            { "const": "AUDIO_STREAM", "description": "Direct audio-only stream URL, e.g. an HLS playlist. Requires mimeType." },
+            { "const": "INTERPRETATION", "description": "Real-time interpretation service, e.g. the c3lingo audio relay." }
           ]
         },
         "url": {
           "type": "string",
           "format": "uri"
+        },
+        "guid": {
+          "description": "Stable UUID identifying the referenced entity.",
+          "type": "string",
+          "format": "uuid"
+        },
+        "relation": {
+          "description": "Relationship of the referenced event to this event.",
+          "type": "string",
+          "enum": ["PREVIOUS", "NEXT", "PART_OF", "REPEAT", "RESPONSE", "INTERPRETATION"]
         },
         "title": {
           "type": "string"
@@ -763,10 +810,32 @@
         "service": {
           "description": "Only needed when the URL alone doesn't unambiguously identify the software, e.g. a self-hosted instance.",
           "type": "string",
-          "enum": ["MASTODON", "VOCTOWEB", "PEERTUBE", "FORGEJO", "GITLAB"]
+          "enum": ["MASTODON", "VOCTOWEB", "PEERTUBE", "FORGEJO", "GITLAB"]        },
+        "mimeType": {
+          "description": "Media type (RFC 6838) of the linked resource, optionally with parameters. Required for VIDEO_STREAM and AUDIO_STREAM links so clients can pick a stream they are able to play.",
+          "type": "string",
+          "pattern": "^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+(\\s*;.*)?$",
+          "examples": ["application/vnd.apple.mpegurl", "application/dash+xml", "video/webm", "audio/mpeg"]
+        },
+        "languages": {
+          "description": "Languages of the linked resource, ordered by relevance: the first one is the primary language. For an INTERPRETATION link, the target language of the interpretation; otherwise e.g. the languages of the floor audio or of the slides.",
+          "type": ["array", "null"],
+          "items": { "$ref": "#/definitions/Language" },
+          "minItems": 1,
+          "uniqueItems": true
         }
       },
-      "required": ["url"]
+      "anyOf": [
+        { "required": ["url"] },
+        { "required": ["guid"] }
+      ],
+      "allOf": [
+        {
+          "$comment": "Direct stream URLs must declare their media type.",
+          "if": { "required": ["type"], "properties": { "type": { "enum": ["VIDEO_STREAM", "AUDIO_STREAM"] } } },
+          "then": { "required": ["mimeType"] }
+        }
+      ]
     },
     "TrackReference": {
       "type": "object",
@@ -802,12 +871,14 @@
     "LocalizationMap": {
       "type": "object",
       "additionalProperties": false,
-      "examples": [{
-        "de": "Das Opening gibt euch die wichtigsten Infos für den Congress…", 
-        "en": "The Opening covers everything you need to know about the Congress…"
-      }],
+      "examples": [
+        {
+          "de": "Das Opening gibt euch die wichtigsten Infos für den Congress…",
+          "en": "The Opening covers everything you need to know about the Congress…"
+        }
+      ],
       "patternProperties": {
-        "^[a-z]{2}$": {
+        "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-[A-Za-z0-9]{1,8})*$": {
           "type": "string"
         }
       }
@@ -835,9 +906,7 @@
             "type": "string",
             "format": "uri"
           },
-          "examples": [
-            ["https://www.openstreetmap.org/relation/2554571#v6", "https://www.wikidata.org/wiki/Q896114"]
-          ]
+          "examples": [["https://www.openstreetmap.org/relation/2554571#v6", "https://www.wikidata.org/wiki/Q896114"]]
         }
       },
       "required": ["name"]

@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --quiet --no-project --with pytest --with jsonschema pytest
 
-"""Rule tests for schema.json (schedule v1, draft-06).
+"""Rule tests for schema.json (schedule v1, draft 2020-12).
 
 Each test starts from the valid pretalx-democon example, changes one thing,
 and checks whether the schema accepts or rejects the result.
@@ -15,7 +15,7 @@ import pytest
 
 HERE = Path(__file__).parent
 SCHEMA = json.loads((HERE / 'schema.json').read_text())
-VALIDATOR = jsonschema.Draft6Validator(SCHEMA, format_checker=jsonschema.Draft6Validator.FORMAT_CHECKER)
+VALIDATOR = jsonschema.Draft202012Validator(SCHEMA, format_checker=jsonschema.Draft202012Validator.FORMAT_CHECKER)
 
 
 def load(name):
@@ -59,8 +59,8 @@ def assert_invalid(doc, expected):
     assert any(expected in m for m in msgs), f'{expected!r} not in:\n' + '\n'.join(m[:200] for m in msgs)
 
 
-def test_schema_is_valid_draft6():
-    jsonschema.Draft6Validator.check_schema(SCHEMA)
+def test_schema_is_valid_draft2020_12():
+    jsonschema.Draft202012Validator.check_schema(SCHEMA)
 
 
 def test_pretalx_democon_example_is_valid():
@@ -194,6 +194,16 @@ def test_localized_room_description_is_allowed(doc):
     assert_valid(doc)
 
 
+def test_room_links_are_allowed(doc):
+    conference(doc)['rooms'][0]['links'] = [{'type': 'interpretation', 'url': 'https://audio.c3lingo.org/#Saal_1'}]
+    assert_valid(doc)
+
+
+def test_room_links_use_reference(doc):
+    conference(doc)['rooms'][0]['links'] = [{'type': 'interpretation'}]
+    assert_invalid(doc, "'url' is a required property")
+
+
 # --- events ----------------------------------------------------------------------
 
 @pytest.mark.parametrize('field', SCHEMA['definitions']['Event']['required'])
@@ -220,6 +230,8 @@ def test_event_nullable_fields(doc, field):
     ('duration', 'PT30M'),
     ('slug', 'Has-Uppercase'),
     ('slug', 'trailing-dash-'),
+    ('slug', '-leading-dash'),
+    ('slug', '_leading-underscore'),
 ])
 def test_event_field_patterns(doc, field, value):
     event(doc)[field] = value
@@ -263,3 +275,76 @@ def test_link_type_must_be_known(doc):
 def test_unknown_link_property_is_rejected(doc):
     event(doc)['links'] = [{'url': 'https://example.org/', 'foo': 1}]
     assert_invalid(doc, 'Additional properties are not allowed')
+
+
+def test_conference_links_are_allowed(doc):
+    conference(doc)['links'] = [{'type': 'interpretation', 'title': 'c3lingo audio relay', 'url': 'https://audio.c3lingo.org/'}]
+    assert_valid(doc)
+
+
+def test_conference_links_use_reference(doc):
+    conference(doc)['links'] = [{'title': 'c3lingo audio relay'}]
+    assert_invalid(doc, "'url' is a required property")
+
+
+def test_link_language_is_allowed(doc):
+    conference(doc)['rooms'][0]['links'] = [{'type': 'interpretation', 'url': 'https://audio.c3lingo.org/#Saal_1_DE_EN', 'language': 'de'}]
+    assert_valid(doc)
+
+
+def test_link_language_must_be_string(doc):
+    event(doc)['links'] = [{'url': 'https://example.org/', 'language': ['de']}]
+    assert_invalid(doc, "is not of type 'string'")
+
+
+@pytest.mark.parametrize('value', ['en-US, de, es', 'en-US,de,es', 'pt-BR'])
+def test_link_language_may_list_several_languages(doc, value):
+    event(doc)['links'] = [{'url': 'https://example.org/', 'language': value}]
+    assert_valid(doc)
+
+
+@pytest.mark.parametrize('value', ['en-US;de;es', 'de;q=0.9', 'de,', 'German'])
+def test_link_language_list_must_be_comma_separated_tags(doc, value):
+    event(doc)['links'] = [{'url': 'https://example.org/', 'language': value}]
+    assert_invalid(doc, 'does not match')
+
+
+# --- language --------------------------------------------------------------------
+
+@pytest.mark.parametrize('value', ['de', 'pt-BR', 'en, de', 'gsg'])
+def test_event_language_is_valid(doc, value):
+    event(doc)['language'] = value
+    assert_valid(doc)
+
+
+@pytest.mark.parametrize('value', ['German', 'EN', 'en;de', ''])
+def test_event_language_must_be_bcp47(doc, value):
+    event(doc)['language'] = value
+    assert_invalid(doc, 'is not valid under any of the given schemas')
+
+
+# --- interpretations -------------------------------------------------------------
+
+def test_event_interpretations_are_valid(doc):
+    event(doc)['interpretations'] = ['de', 'pt-BR']
+    assert_valid(doc)
+
+
+def test_event_interpretations_are_nullable(doc):
+    event(doc)['interpretations'] = None
+    assert_valid(doc)
+
+
+def test_event_interpretations_must_be_strings(doc):
+    event(doc)['interpretations'] = [{'language': 'de'}]
+    assert_invalid(doc, "is not of type 'string'")
+
+
+def test_event_interpretations_must_be_bcp47(doc):
+    event(doc)['interpretations'] = ['de, en']
+    assert_invalid(doc, 'does not match')
+
+
+def test_event_interpretations_must_be_unique(doc):
+    event(doc)['interpretations'] = ['de', 'de']
+    assert_invalid(doc, 'has non-unique elements')

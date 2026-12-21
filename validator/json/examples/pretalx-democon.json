@@ -11,12 +11,26 @@
       "daysCount": 3,
       "time_zone_name": "UTC",
       "timeslot_duration": "00:05",
+      "links": [
+        {
+          "type": "interpretation",
+          "title": "c3lingo audio",
+          "url": "https://audio.c3lingo.org/"
+        }
+      ],
       "rooms": [
         {
           "name": "Gray Room",
           "guid": "b379c473-93b9-4eae-9a09-d482e86cede3",
           "description": null,
-          "capacity": null
+          "capacity": null,
+          "links": [
+            {
+              "type": "interpretation",
+              "title": "c3lingo audio relay for Gray Room",
+              "url": "https://audio.c3lingo.org/#Gray_Room"
+            }
+          ]
         },
         {
           "name": "Tan Room",
@@ -48,6 +62,10 @@
                 "track": "Phased",
                 "type": "Talk",
                 "language": "en",
+                "interpretations": [
+                  "de",
+                  "pt-BR"
+                ],
                 "abstract": "Brand back-end models!",
                 "description": "Station provide certain mean. Toward region beautiful language blood.\nProfessional economic pattern a. Human plan institution thus.",
                 "recording_license": "",

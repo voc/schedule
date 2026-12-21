@@ -62,7 +62,7 @@ One script per conference/event (`schedule_39C3.py`, `schedule_camp2023.py`, `sc
 
 ### `validator/` — schema definitions, no Python
 
-- `json/schema.json` — schedule v1 JSON Schema. `json/schema2.json` — schedule v2 (in-progress rewrite, draft-06, currently at `"version": "alpha-4"`; this branch (`schedule2`) is actively iterating on it — see recent commits for field additions like `sameAs`/`partOf` URIs, ATPROTO link relation, track `name`/`slug` requirements). Examples live in `json/examples/`.
+- `json/schema.json` — schedule v1 JSON Schema. `json/schema2.json` — schedule v2 (in development, JSON Schema draft 2020-12; its `version` field names the schema version, e.g. `beta-2_wip`; the `schedule2` branch is actively iterating on it — see recent commits for field additions like `sameAs`/`partOf` URIs, ATPROTO link relation, track `name`/`slug` requirements). Examples live in `json/examples/`.
 - `submission-json/` — separate schema for pretalx/frab submission export (`submission.json`/`person.json`), independent of the schedule schema.
 - `xsd/` — `schedule.xml.xsd` (full) and `schedule-without-person.xml.xsd` (variant), validated via `validate_schedule_xml.sh`.
 - `web_validator/` — small standalone Sinatra (Ruby) web app (`webapp.rb`, `config.ru`, `Gemfile`) for validating schedule.xml online; unrelated to the Python tooling.

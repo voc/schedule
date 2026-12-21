@@ -1,6 +1,8 @@
 {
-  "$schema": "http://json-schema.org/draft-06/schema#",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://c3voc.de/schedule/schema.json",
+  "version": "unversioned",
+  "description": "JSON representation of the schedule.xml format (schedule1). The current version of this schema is available at https://c3voc.de/schedule/schema.json - previous versions can be found at https://forgejo.c3voc.de/voc/schedule/src/branch/develop/validator/json/schema.json and https://github.com/voc/schedule/blob/develop/validator/json/schema.json. This file is under version control, but like the XSD the schema itself has no version number for historical reasons: the URL above always serves the latest revision. To refer to a specific version, append the abbreviated git commit hash of that revision as a fragment, e.g. https://c3voc.de/schedule/schema.json#1a2b3c4",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -94,8 +96,9 @@
         },
         "time_zone_name": {
           "type": "string",
-          "examples": ["Europe/Amsterdam", "Europe/Berlin", "UTC"],
-          "pattern": "^([A-Z][a-z]+/[A-Z][a-z]+)|UTC$"
+          "description": "IANA time zone database name (tzdb), e.g. as listed in https://en.wikipedia.org/wiki/List_of_tz_database_time_zones. The pattern only checks the syntax, not that the zone exists.",
+          "examples": ["Europe/Amsterdam", "Europe/Berlin", "America/New_York", "US/Pacific", "UTC"],
+          "pattern": "^[A-Z][A-Za-z0-9_+-]*(/[A-Z][A-Za-z0-9_+-]*)*$"
         },
         "logo": {
           "type": "string",
@@ -127,6 +130,13 @@
           "type": "string",
           "format": "uri"
         },
+        "links": {
+          "description": "External links related to the conference as a whole",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Reference"
+          }
+        },
         "tracks": {
           "type": "array",
           "items": {
@@ -137,7 +147,7 @@
               },
               "slug": {
                 "type": "string",
-                "pattern": "^[a-z0-9_-]+[a-z0-9]$"
+                "pattern": "^[a-z0-9][a-z0-9_-]*[a-z0-9]$"
               },
               "color": {
                 "type": "string",
@@ -249,7 +259,7 @@
         },
         "slug": {
           "type": "string",
-          "pattern": "^[a-z0-9_-]+[a-z0-9]$"
+          "pattern": "^[a-z0-9][a-z0-9_-]*[a-z0-9]$"
         },
         "url": {
           "type": "string",
@@ -277,13 +287,24 @@
           ]
         },
         "language": {
-          "type": ["string", "null"],
-          "examples": ["en", "de", "cs", "ab"]
+          "description": "Language(s) spoken on stage, ordered by relevance: the first one is the primary language. Several languages are comma-separated, see `MixedLanguage`. Null if unknown.",
+          "anyOf": [
+            { "$ref": "#/definitions/MixedLanguage" },
+            { "type": "null" }
+          ]
+        },
+        "interpretations": {
+          "description": "Languages this event is interpreted into in real time, e.g. by c3lingo. Does not include the spoken language, which is `language`.",
+          "type": ["array", "null"],
+          "items": {
+            "$ref": "#/definitions/Language"
+          },
+          "uniqueItems": true
         },
         "abstract": {
           "type":  ["string", "null"]
         },
-        "description": {
+        "description": { 
           "type":  ["string", "null"]
         },
         "recording_license": {
@@ -351,7 +372,7 @@
         "guid": {
           "type": "string",
           "format": "uuid",
-          "description": "Person UUID generated from email address via uuid5(NS_URL, 'acct:user@domain.tld') or random uuid4() if email not available"
+          "description": "Person UUID, if not available it can be generated from email address via uuid5(NS_URL, 'acct:user@domain.tld') or random uuid4() if email not available"
         },
         "id": {
           "type": "integer",
@@ -400,7 +421,7 @@
         },
         "slug": {
           "type": "string",
-          "pattern": "^[a-z0-9_-]+[a-z0-9]$"
+          "pattern": "^[a-z0-9][a-z0-9_-]*[a-z0-9]$"
         },
         "guid": {
           "type": "string",
@@ -443,7 +464,7 @@
         },
         "slug": {
           "type": "string",
-          "pattern": "^[a-z0-9_-]+[a-z0-9]$"
+          "pattern": "^[a-z0-9][a-z0-9_-]*[a-z0-9]$"
         },
         "type": {
           "type": "string",
@@ -467,6 +488,13 @@
         "url": {
           "type": "string",
           "format": "uri"
+        },
+        "links": {
+          "description": "External links related to this room, e.g. a room-specific streaming or interpretation/audio-relay URL.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Reference"
+          }
         },
         "features" :{
           "$ref": "#/definitions/RoomFeatures"
@@ -518,7 +546,8 @@
             "article",
             "media",
             "related",
-            "activitypub"
+            "activitypub",
+            "interpretation"
           ]
         },
         "url": {
@@ -527,11 +556,29 @@
         },
         "title": {
           "type": "string"
+        },
+        "language": {
+          "description": "Language(s) of the linked resource, e.g. the language of an interpretation audio stream or of the slides.",
+          "$ref": "#/definitions/MixedLanguage"
         }
       },
       "required": [
         "url"
       ]
+    },
+    "Language": {
+      "title": "BCP47 language tag",
+      "description": "A language tag as defined by BCP47 (RFC 5646) in its canonical form: the language subtag (ISO 639-1 if one exists, ISO 639-3 otherwise), optionally followed by script, region and further subtags. Plain ISO 639-1 codes stay valid.",
+      "type": "string",
+      "examples": ["en", "de", "pt-BR", "zh-Hans", "es-419", "gsg"],
+      "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-[A-Za-z0-9]{1,8})*$"
+    },
+    "MixedLanguage": {
+      "title": "List of BCP47 language tags",
+      "description": "One or more BCP47 language tags, comma-separated and ordered by relevance, like the HTTP Accept-Language header (RFC 9110) without quality values (`;q=`). Each tag follows `Language`.",
+      "type": "string",
+      "examples": ["de", "pt-BR", "en-US, de, es"],
+      "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-[A-Za-z0-9]{1,8})*(\\s*,\\s*[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-[A-Za-z0-9]{1,8})*)*$"
     }
   }
 }
