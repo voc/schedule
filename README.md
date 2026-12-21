@@ -42,6 +42,20 @@ Run scripts with uv without activating the environment:
 uv run python schedule_39C3.py
 ```
 
+## Schema tests
+
+Run the schedule schema tests locally:
+
+```bash
+python -m pip install pytest jsonschema
+python -m pytest validator/json
+```
+
+The tests validate schedule2 JSON and JSONC examples and require network access
+to retrieve the GeoJSON schema. GitHub Actions runs them and the JSON schema
+checks for changes in `validator/json/` or the validation workflow, including
+pull requests targeting any branch.
+
 ## Local usage for 39C3
 
 https://c3voc.de/wiki/events:39c3:schedule
