@@ -733,6 +733,16 @@ class Schedule(dict):
             elif v is not None:
                 log.error(f"  schedule.xml serialization error: unknown attribute type {k}={v}")
 
+        def _audios(event) -> dict:
+            """
+            Audio channels of an event for <recording>: the original audio (in the event's language)
+            and one channel per real-time interpretation, see schedule.xml.xsd#audios
+            """
+            interpretations = [lang for lang in event.get("interpretations") or [] if lang]
+            if not interpretations:
+                return {}
+            return {"audios": [{"type": "original"}] + [{"type": "interpretation", "language": lang} for lang in interpretations]}
+
         def _to_etree(d, node, parent=""):
             if not d:
                 pass
@@ -772,6 +782,7 @@ class Schedule(dict):
                         or parent == "generator"
                         or parent == "track"
                         or parent == "color"
+                        or parent == "audio"
                     ):
                         _set_attrib(node, k, v)
                         count -= 1
@@ -805,11 +816,14 @@ class Schedule(dict):
                         # ignore room list on confernce
                         if k == 'rooms' and parent == 'conference':
                             continue
+                        # interpretations end up as audio channels in <recording>, see below
+                        elif k == "interpretations" and parent == "event":
+                            continue
                         # special handing for collections: days, rooms etc.
                         elif k[-1:] == "s":
                             # don't ask me why the pentabarf schedule xml schema is so inconsistent --Andi
                             # create collection tag for specific tags, e.g. persons, links etc.
-                            if parent == "event":
+                            if parent == "event" or (parent, k) in (("conference", "links"), ("recording", "audios")):
                                 node_ = ET.SubElement(node, k)
 
                             # remove last char (which is an s)
@@ -835,6 +849,7 @@ class Schedule(dict):
                             v = {
                                 "license": recording_license,
                                 "optout": v,
+                                **_audios(d),
                             }
                         # new style schedule.json (version 2022-12)
                         elif k == "optout":
@@ -849,6 +864,9 @@ class Schedule(dict):
                             _to_etree(v, node_, k)
                         else:
                             _to_etree(v, ET.SubElement(node_, k), k)
+
+                if parent == "event" and "do_not_record" not in d and "recording" not in d and (audios := _audios(d)):
+                    _to_etree({"license": recording_license, "optout": "false", **audios}, ET.SubElement(node, "recording"), "recording")
             else:
                 assert d == "invalid type"
 

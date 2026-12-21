@@ -123,3 +123,75 @@ def test_exported_xml_file_is_utf8_with_declaration(xml_backend, tmp_path):
     content = (tmp_path / 'schedule.xml').read_bytes()
     assert content.startswith(XML_DECLARATION.encode())
     assert stdlib_et.fromstring(content).find('conference/title').text == 'Kongress für Schöne Grüße'
+
+
+# --- interpretations (schedule.xml.xsd: <recording><audios>) and conference links -------
+
+def schedule_with_interpretations(**event_changes):
+    import json
+    from pathlib import Path
+
+    doc = json.loads((Path(__file__).parent.parent / 'validator' / 'json' / 'examples' / 'pretalx-democon.json').read_text())
+    doc['schedule']['conference']['links'] = [
+        {'url': 'https://audio.c3lingo.org/', 'type': 'interpretation', 'title': 'c3lingo audio relay', 'language': 'de, en'},
+    ]
+    event = next(e for day in doc['schedule']['conference']['days'] for evs in day['rooms'].values() for e in evs)
+    event.update({'language': 'en', 'interpretations': ['de', 'pt-BR'], **event_changes})
+    return Schedule(json=doc), event
+
+
+def find_event(xml, guid):
+    import xml.etree.ElementTree as stdlib_et
+
+    root = stdlib_et.fromstring(xml.encode())
+    return root, next(e for e in root.iter('event') if e.get('guid') == guid)
+
+
+def test_xml_interpretations_become_audio_channels(xml_backend):
+    schedule, event = schedule_with_interpretations()
+    root, node = find_event(schedule.xml(), event['guid'])
+    assert node.find('interpretations') is None
+    assert [(a.get('type'), a.get('language')) for a in node.findall('recording/audios/audio')] == [
+        ('original', None), ('interpretation', 'de'), ('interpretation', 'pt-BR'),
+    ]
+    assert node.find('recording/optout').text == ('true' if event.get('do_not_record') else 'false')
+
+
+def test_xml_interpretations_without_do_not_record_add_recording(xml_backend):
+    schedule, event = schedule_with_interpretations()
+    event.pop('do_not_record', None)
+    event.pop('recording_license', None)
+    root, node = find_event(schedule.xml(), event['guid'])
+    assert len(node.findall('recording')) == 1
+    assert node.find('recording/optout').text == 'false'
+    assert len(node.findall('recording/audios/audio')) == 3
+
+
+def test_xml_event_without_interpretations_has_no_audios(xml_backend):
+    schedule, event = schedule_with_interpretations(interpretations=None)
+    root, node = find_event(schedule.xml(), event['guid'])
+    assert node.find('recording/audios') is None
+
+
+def test_xml_conference_links_are_wrapped(xml_backend):
+    schedule, event = schedule_with_interpretations()
+    root, _ = find_event(schedule.xml(), event['guid'])
+    links = root.findall('conference/links/link')
+    assert [(link.get('href'), link.get('type'), link.get('language'), link.text) for link in links] == [
+        ('https://audio.c3lingo.org/', 'interpretation', 'de, en', 'c3lingo audio relay'),
+    ]
+    assert root.find('conference/link') is None
+
+
+def test_xml_with_interpretations_is_valid(xml_backend, tmp_path):
+    import shutil
+    import subprocess
+
+    import voc.schedule
+
+    if not shutil.which('xmllint'):
+        pytest.skip('needs xmllint')
+    schedule, event = schedule_with_interpretations()
+    (tmp_path / 'schedule.xml').write_text(schedule.xml())
+    result = subprocess.run(['xmllint', '--noout', '--schema', voc.schedule.xsd_file, str(tmp_path / 'schedule.xml')], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
