@@ -26,6 +26,13 @@
         ]
       },
       "languages": ["en", "de"],
+      "links": [
+        {
+          "type": "INTERPRETATION",
+          "title": "c3lingo audio relay",
+          "url": "https://audio.c3lingo.org/"
+        }
+      ],
       "organizer": {
         "name": "CCC",
         "title": "Chaos Computer Club e.V.",
@@ -258,6 +265,7 @@
         "title": "38C3: Opening Ceremony",
         "subtitle": null,
         "languages": ["en"],
+        "interpretations": ["de", "pt-BR"],
         "track": {
           "slug": "ccc"
         },
@@ -272,7 +280,11 @@
         "links": [
           { "url": "https://example.net/", "title": "foo bar" },
           { "type": "ORIGIN", "url": "https://fahrplan.events.ccc.de/congress/2024/fahrplan/talk/HQCCYH/"},
-          { "type": "FEEDBACK", "url": "https://fahrplan.events.ccc.de/congress/2024/fahrplan/talk/HQCCYH/feedback/" }
+          { "type": "FEEDBACK", "url": "https://fahrplan.events.ccc.de/congress/2024/fahrplan/talk/HQCCYH/feedback/" },
+          /* original audio has the same language(s) as the event – should be dropped when archiving the schedule */
+          { "type": "LIVESTREAM",     "languages": ["en"],    "url": "https://audio.c3lingo.org/#Saal_1",         "title": "Audio (original)" },
+          { "type": "INTERPRETATION", "languages": ["de"],    "url": "https://audio.c3lingo.org/#Saal_1_1_DE_EN", "title": "Audio (de)" },
+          { "type": "INTERPRETATION", "languages": ["pt-BR"], "url": "https://audio.c3lingo.org/#Saal_1_2_Third", "title": "Audio (pt-BR)" }
         ],
         "attachments": [
           { "type": "SLIDES", "url": "https://example.net/foo/bar/1235.pdf" }

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- INVALID: <recording> with optout twice; must be rejected by schedule.xml.xsd -->
+<schedule>
+  <generator name="human"/>
+  <version>0.1</version>
+  <conference>
+    <title>DemoCon</title>
+    <acronym>democon</acronym>
+    <start>2024-12-27</start>
+    <end>2024-12-29</end>
+    <days>3</days>
+    <timeslot_duration>00:05</timeslot_duration>
+    <time_zone_name>UTC</time_zone_name>
+    <links>
+      <link href="https://audio.c3lingo.org/" type="interpretation">c3lingo audio relay</link>
+    </links>
+  </conference>
+  <day index="1" date="2024-12-27" start="2024-12-27T04:00:00+00:00" end="2024-12-28T03:59:00+00:00">
+    <room name="Room 1" guid="b379c473-93b9-4eae-9a09-d482e86cede3">
+      <event guid="b9eb2dc6-a33e-5e58-a2e2-5b5f8e0e3a9f" id="1" code="QWERTY">
+        <room>Room 1</room>
+        <title>Listening in: live interpretation for conference talks</title>
+        <subtitle></subtitle>
+        <type>Talk</type>
+        <date>2024-12-27T11:00:00Z</date>
+        <start>11:00</start>
+        <duration>00:30</duration>
+        <abstract>Most talks at our events are held in English or German, yet a large part of the audience would rather listen in another language. This talk shows how a volunteer team interprets talks live into several languages, how the audio reaches listeners in the hall and on the stream, and how schedule data can tell apps which languages are on offer for each talk.</abstract>
+        <slug>listening-in-live-interpretation</slug>
+        <track>Phased</track>
+        <persons>
+          <person guid="0e1d3b4c-1111-5a6b-8c9d-0123456789ab">Jane Doe</person>
+        </persons>
+        <language>en</language>
+        <recording>
+          <license>CC BY 4.0</license>
+          <optout>true</optout>
+          <optout>false</optout>
+        </recording>
+        <links/>
+        <attachments/>
+      </event>
+    </room>
+  </day>
+</schedule>
