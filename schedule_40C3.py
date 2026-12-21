@@ -1,54 +1,40 @@
 #!/usr/bin/env -S uv run
 # -*- coding: UTF-8 -*-
 
-import os
 import inspect
-import requests
-import dateutil
-from datetime import datetime, timedelta
-import pytz
 import optparse
-from voc import (
-    Event,
-    Room,
-    Schedule,
-    Logger,
-)
-from voc.c3data import C3data
+import os
+from datetime import date, datetime, time, timedelta
+
+import requests
 from git import Repo
+
+from ccc import Congress40C3
+from locations.hmc import HMC
+from shifts import Shift, load_plans
+from voc import Event, Logger, Room, Schedule, ScheduleDay
+from voc.c3data import C3data
+from voc.spreadsheet import parse_date, parse_time, read_xlsx_rows
 
 # from voc.schedule import set_validator_filter
 from voc.tools import (
     commit_changes_if_something_relevant_changed,
-    git,
-    write,
-    gen_uuid,
     gen_code,
+    gen_uuid,
+    get_id,
+    git,
+    normalise_string,
+    write,
 )
 
-from voc.spreadsheet import read_xlsx_rows, parse_date, parse_time
+xc3 = Congress40C3.ACRONYM
 
-from congress import Congress, Congress_HMC
-from locations.mhc import MHC
+Stages = Congress40C3.Stages
+STAGES = Congress40C3.STAGES
+SoS = Congress40C3.SoS
+Rooms = Congress40C3.Rooms
 
-x = 40
-xc3 = "40C3"
-year = 2026
-
-Stages = Congress_HMC.Stages
-# lecture halls/stages, in VOC stream order s1..s6
-STAGES = [
-    Stages.ACCESS,
-    Stages.DISTRIBUTE,
-    Stages.FORK,
-    Stages.INSPECT,
-    Stages.MODIFY,
-    Stages.SZB,
-]
-SoS = Congress_HMC.SoS
-Rooms = Congress_HMC.Rooms
-
-tz = pytz.timezone("Europe/Amsterdam")
+tz = Congress40C3.tz()
 local = False
 
 parser = optparse.OptionParser()
@@ -59,6 +45,13 @@ parser.add_option(
     dest="tasks",
     default=[],
     help="Task(s) to perform, repeatable; without -t this help is shown",
+)
+parser.add_option(
+    "--plan",
+    action="append",
+    dest="plans",
+    default=[],
+    help="Shift plan class name for -t create_shift_schedules, repeatable; default: all",
 )
 parser.add_option("--online", action="store_true", dest="online", default=False)
 parser.add_option(
@@ -80,185 +73,14 @@ def main():
         print(f"  {name:<36} {doc}".rstrip())
 
 
+def shift_day(index: int, day: date, start: time) -> ScheduleDay:
+    """Return a contiguous 24-hour ScheduleDay starting at `start`."""
+    return Congress40C3.shift_day(index, day, start)
 
-def create_buildupteardown_schedule():
-    """Build-up & teardown shift schedule for VOC."""
-    buildupteardown_schedule = Schedule.from_template(f"{xc3} C3VOC BuildUp & Teardown", xc3, year, 12, 18, days_count=14)
-    rooms = [
-        *STAGES,
-        Rooms.VO, Rooms.VHD,
-    ]
-    buildupteardown_schedule.add_rooms(rooms)
 
-    config = {
-        "2026-12-19": [
-            {"start": "09:00:00", "end": "13:00:00", "title": "Morning"},
-            {"start": "13:30:00", "end": "19:00:00", "title": "Afternoon"},
-            {"start": "20:00:00", "end": "00:00:00", "title": "Evening"},
-            {"start": "00:00:00", "end": "03:00:00", "title": "Night"}
-        ],
-        "2026-12-20": [
-            {"start": "09:00:00", "end": "13:00:00", "title": "Morning"},
-            {"start": "13:30:00", "end": "19:00:00", "title": "Afternoon"},
-            {"start": "20:00:00", "end": "00:00:00", "title": "Evening"},
-            {"start": "00:00:00", "end": "03:00:00", "title": "Night"}
-        ],
-        "2026-12-21": [
-            {"start": "09:00:00", "end": "13:00:00", "title": "Morning"},
-            {"start": "13:30:00", "end": "19:00:00", "title": "Afternoon"},
-            {"start": "20:00:00", "end": "00:00:00", "title": "Evening"},
-            {"start": "00:00:00", "end": "03:00:00", "title": "Night"}
-        ],
-        "2026-12-22": [
-            {"start": "09:00:00", "end": "13:00:00", "title": "Morning"},
-            {"start": "13:30:00", "end": "19:00:00", "title": "Afternoon"},
-            {"start": "20:00:00", "end": "00:00:00", "title": "Evening"},
-            {"start": "00:00:00", "end": "03:00:00", "title": "Night"}
-        ],
-        "2026-12-23": [
-            {"start": "09:00:00", "end": "13:00:00", "title": "Morning"},
-            {"start": "13:30:00", "end": "19:00:00", "title": "Afternoon"},
-            {"start": "20:00:00", "end": "00:00:00", "title": "Evening"},
-            {"start": "00:00:00", "end": "03:00:00", "title": "Night"}
-        ],
-        "2026-12-24": [
-            {"start": "09:00:00", "end": "13:00:00", "title": "Morning"},
-            {"start": "13:30:00", "end": "19:00:00", "title": "Afternoon"},
-            {"start": "20:00:00", "end": "00:00:00", "title": "Evening"},
-            {"start": "00:00:00", "end": "03:00:00", "title": "Night"}
-        ],
-        "2026-12-25": [
-            {"start": "09:00:00", "end": "13:00:00", "title": "Morning"},
-            {"start": "13:30:00", "end": "19:00:00", "title": "Afternoon"},
-            {"start": "20:00:00", "end": "00:00:00", "title": "Evening"},
-            {"start": "00:00:00", "end": "03:00:00", "title": "Night"}
-        ],
-        "2026-12-26": [
-            {"start": "09:00:00", "end": "13:00:00", "title": "Morning"},
-            {"start": "13:30:00", "end": "19:00:00", "title": "Afternoon"},
-            {"start": "20:00:00", "end": "00:00:00", "title": "Evening"},
-            {"start": "00:00:00", "end": "03:00:00", "title": "Night"}
-        ],
-        "2026-12-30": [
-            {"start": "17:30:00", "end": "19:00:00", "title": "Afternoon"},
-            {"start": "19:30:00", "end": "00:00:00", "title": "Evening"},
-            {"start": "00:00:00", "end": "03:00:00", "title": "Night"}
-        ],
-        "2026-12-31": [
-            {"start": "09:00:00", "end": "13:00:00", "title": "Morning"},
-            {"start": "13:30:00", "end": "19:00:00", "title": "Afternoon"},
-        ],
-    }
-
-    i = -1
-    # for each day
-    for day in config:
-        i += 1
-        j = 0
-        # for each block
-        for b in config[day]:
-            j += 1
-            # for each room
-            for r in rooms:
-                start = dateutil.parser.parse(f"{day}T{b['start']}+01:00")
-                end = dateutil.parser.parse(f"{day}T{b['end']}+01:00")
-                # fix end, if after midnight
-                if (end - start).total_seconds() <= 0:
-                    end += dateutil.relativedelta.relativedelta(days=1)
-
-                buildupteardown_schedule.add_event(Event(
-                    title=f"{i if i else ''} {b['title']} {r.char}".strip(),
-                    start=start,
-                    end=end,
-                    guid=gen_uuid(f"{xc3}-btd_{i}{j}{r.char}"),
-                    room=r,
-                    type="buildupteardown",
-                    # TODO why do we need an empty dict here? Otherwise no new instances are created
-                    data={}
-                ))
-
-    buildupteardown_schedule.export("buildupteardown")
-
-def create_block_schedule():
-    """Block schedule for VOC."""
-    block_schedule = Schedule.from_template(
-        f"{xc3} Saal Blöcke", xc3, year, 12, 26, days_count=5
-    )
-    block_schedule = Schedule.from_template(f"{xc3} Saal Blockschichten", xc3, year, 12, 26, days_count=5)
-    rooms = [
-        *STAGES,
-        Rooms.VO, Rooms.VHD,
-        Rooms.E
-    ]
-
-    block_schedule.add_rooms(rooms)
-    
-    config = {
-        "2026-12-26": [
-            {"start": "14:30:00", "end": "19:00:00", "title": "Aufbau"}
-        ],
-
-        "2026-12-27": [
-            {"start": "10:00:00", "end": "14:30:00", "title": "Morning"},
-            {"start": "14:30:00", "end": "18:15:00", "title": "Afternoon"},
-            #{"start": "18:15:00", "end": "19:00:00", "title": "Break"},
-            {"start": "19:00:00", "end": "23:00:00", "title": "Evening"},
-            {"start": "23:00:00", "end": "02:00:00", "title": "Night"}
-        ],
-
-        "2026-12-28": [
-            {"start": "09:30:00", "end": "14:30:00", "title": "Morning"},
-            {"start": "14:30:00", "end": "18:15:00", "title": "Afternoon"},
-            #{"start": "18:15:00", "end": "19:00:00", "title": "Break"},
-            {"start": "19:00:00", "end": "23:00:00", "title": "Evening"},
-            {"start": "23:00:00", "end": "03:00:00", "title": "Night"}
-        ],
-
-        "2026-12-29": [
-            {"start": "09:00:00", "end": "14:30:00", "title": "Morning"},
-            {"start": "14:30:00", "end": "18:30:00", "title": "Afternoon"},
-            #{"start": "18:15:00", "end": "19:00:00", "title": "Break"},
-            {"start": "19:00:00", "end": "23:00:00", "title": "Evening"},
-            {"start": "23:00:00", "end": "03:00:00", "title": "Night"}
-        ],
-
-        "2026-12-30": [
-            {"start": "10:00:00", "end": "14:30:00", "title": "Morning"},
-            {"start": "14:30:00", "end": "17:00:00", "title": "Afternoon"}
-        ],
-    }
-
-    i = -1
-    # for each day
-    for day in config:
-        i += 1
-        j = 0
-        # for each block
-        for b in config[day]:
-            j += 1
-            # for each room
-            for r in rooms:
-                start = dateutil.parser.parse(f"{day}T{b['start']}+01:00")
-                end = dateutil.parser.parse(f"{day}T{b['end']}+01:00")
-                # fix end, if after midnight
-                if (end - start).total_seconds() <= 0:
-                    end += dateutil.relativedelta.relativedelta(days=1)
-
-                block_schedule.add_event(
-                    Event(
-                        title=f"{i if i else ''} {b['title']} {r.char}".strip(),
-                        start=start,
-                        end=end,
-                        guid=gen_uuid(f"{xc3}-{i}{j}{r.char}"),
-                        room=r,
-                        type="block",
-                        # TODO why do we need an empty dict here? Otherwise no new instances are created
-                        data=dict()
-                    )
-                )
-
-    #block_schedule.print_stats()
-    block_schedule.export("block")
+def shift_schedule(title: str, shifts: list[Shift]) -> Schedule:
+    """Create an empty Schedule spanning the congress dates and every day a shift starts on."""
+    return Congress40C3.shift_schedule(title, shifts)
 
 
 # Orga Assembly: team meetings & workshops, maintained by the crew sessions team in
@@ -271,9 +93,9 @@ OTHER_ASSEMBLY_ROOMS = {
 }
 
 ORGA_ASSEMBLY_ROOM_MAP = {
-    "Besprechungsraum FO ZG": MHC.Office.EO_BESPRECHUNGSRAUM_FO_ZG,
-    "A4.3": MHC.Meeting.A4_3,
-    "Kopenhagen 3": MHC.Conference.KOPENHAGEN_3,
+    "Besprechungsraum FO ZG": HMC.Office.EO_BESPRECHUNGSRAUM_FO_ZG,
+    "A4.3": HMC.Meeting.A4_3,
+    "Kopenhagen 3": HMC.Conference.KOPENHAGEN_3,
     "FOC": Rooms.FOC,
 
     "Prag": SoS.PRAG,
@@ -283,11 +105,12 @@ ORGA_ASSEMBLY_ROOM_MAP = {
     "SoS Lecture A1.b": SoS.A1b,
 }
 
+
 def find_room(room_name):
-    mapped_room = ORGA_ASSEMBLY_ROOM_MAP.get(room_name) 
+    mapped_room = ORGA_ASSEMBLY_ROOM_MAP.get(room_name)
     if mapped_room:
         return (mapped_room, 'orga')
-    
+
     mapped_room = OTHER_ASSEMBLY_ROOMS.get(room_name)
     if mapped_room:
         return (mapped_room, 'other')
@@ -314,8 +137,10 @@ def create_orga_assembly_schedule():
     r.raise_for_status()
     rows = read_xlsx_rows(r.content)
 
-    schedule = Schedule.from_template(f"{xc3} Orga Assembly", xc3, year, 12, 25, days_count=6)  # Tag -1 to Tag 4
-    rooms = ORGA_ASSEMBLY_ROOM_MAP
+    schedule = Schedule.from_template(
+        f"{xc3} Orga Assembly", xc3, Congress40C3.YEAR, 12, 25, days_count=6, tz=tz.zone
+    )  # Tag -1 to Tag 4
+    rooms = dict(ORGA_ASSEMBLY_ROOM_MAP)
     schedule.add_rooms(list(rooms.values()))
 
     for row in rows:
@@ -372,40 +197,70 @@ def create_orga_assembly_schedule():
     schedule.export("orga-assembly.schedule.json")
 
 
-def create_himmel_schedule(fahrplan):
-    himmel_schedule = fahrplan.copy("Himmel")
-    # TODO: keys must match the room names in the 40C3 fahrplan (hub API)
-    himmel_schedule.rename_rooms({r.name: r for r in STAGES})
+def create_shift_schedules() -> dict[str, type]:
+    """Export shift schedules for all 40C3 shift plans (or those selected via --plan)."""
+    plans = load_plans(xc3)
+    if options.plans:
+        unknown = set(options.plans) - plans.keys()
+        if unknown:
+            available = ", ".join(sorted(plans)) or "(none)"
+            parser.error(f"Unknown shift plans: {', '.join(sorted(unknown))}. Available: {available}")
+        plans = {name: plans[name] for name in options.plans}
 
-    def update_guid(e):
-        e['guid'] = gen_uuid(f"{xc3}-himmel-evac-{e['guid']}")
-        return e
-    himmel_schedule.foreach_event(update_guid)
-    # TODO: keys must match the room names in the 40C3 fahrplan (hub API)
-    #himmel_schedule.rename_rooms({r.name: r for r in STAGES})
-    optouts = himmel_schedule.foreach_event(lambda e: e['guid'] if e['do_not_record'] and e['room'] == Stages.SZB.name else None)
-    print(f" Removing {len(optouts)} recording optout events from engelsystem sendezentrum schedule")
-    for guid in optouts:
-        himmel_schedule.remove_event(guid=guid)
+    # Use the plan's module name as export filename prefix and event type (like "block" in 39C3).
+    exports = {}
+    for name, plan in plans.items():
+        export_name = plan.__module__.rsplit(".", 1)[-1]
+        if export_name in exports.values():
+            other = next(plan_name for plan_name in exports if exports[plan_name] == export_name)
+            raise ValueError(f"Shift plans {other} and {name} would both be exported as {export_name}")
+        exports[name] = export_name
 
-    #himmel_schedule.remove_room("Fuse")
-    himmel_schedule.print_stats()
-    himmel_schedule.export("himmel")
+    # Share a feed cache across plans so each remote schedule URL is fetched once.
+    feeds = {}
+    for name, plan_class in plans.items():
+        print(name)
+        export_name = exports[name]
+        plan = plan_class(feeds=feeds)
+        shifts = plan.fitted_shifts
+        schedule = shift_schedule(f"{xc3} {plan.title}", shifts)
+        slugs = set()
+        used_ids = set()
+        for shift in shifts:
+            room = shift.location
+            if not room.guid:
+                # Ensure XML and JSON share the same name-derived room GUID.
+                room = room.use(guid=gen_uuid(room.name))
 
+            title = shift.name or f"{shift.start:%H:%M}-{shift.end:%H:%M}"
+            slug = [xc3.lower(), normalise_string(title)]
+            if not shift.name or not slug[1] or "-".join(slug) in slugs:
+                # Append a GUID prefix when unnamed, non-alphanumeric, or colliding to satisfy XSD slug rules.
+                slug.append(shift.guid[:8])
+            slug = "-".join(filter(None, slug))
+            slugs.add(slug)
 
-def create_himmel_door_schedule(fahrplan):
-    himmel2_schedule = fahrplan.copy("Himmel Door")
-    # TODO: keys must match the room names in the 40C3 fahrplan (hub API)
-    himmel2_schedule.rename_rooms({r.name: r for r in STAGES})
+            event_id = get_id(shift.guid, length=6)
+            while event_id in used_ids:
+                event_id += 1
+            used_ids.add(event_id)
 
-    #  this workaround is no longer needed --Andi
-    #def update_guid(e):
-    #    e['guid'] = gen_uuid(f"{xc3}-himmel-door-{e['guid']}")
-    #    return e
-    #himmel2_schedule.foreach_event(update_guid)
+            schedule.add_room(room)
+            schedule.add_event(Event(
+                id=event_id,
+                title=title,
+                slug=slug,
+                start=tz.localize(shift.ts_start),
+                end=tz.localize(shift.ts_end),
+                guid=shift.guid,
+                room=room,
+                type=export_name,
+                # Pass a fresh dict to avoid sharing Event.__init__'s mutable default dict.
+                data={},
+            ))
 
-    himmel2_schedule.print_stats()
-    himmel2_schedule.export("himmel2")
+        schedule.export(export_name)
+    return plans
 
 
 def available_tasks():
@@ -422,20 +277,14 @@ def available_tasks():
         tasks[name] = obj
     return tasks
 
+
 def cron():
     """Default run: fetch hub schedule, export, commit and update c3data."""
-    conference = Congress(x, xc3, year)
-    #fahrplan = conference.main_cfp.schedule()
-    voc = conference.voc.schedule()
-
-    '''
-    if you want to create block and buildupteardown schedules, 
-    use -t create_block_schedule and/or -t create_buildupteardown_schedule CLI options
-    '''
-    # create_block_schedule()
-    # create_buildupteardown_schedule()
-    create_himmel_schedule(voc)
-    create_himmel_door_schedule(voc)
+    global local
+    conference = Congress40C3()
+    local = conference.local
+    # fahrplan = conference.main_cfp.schedule()
+    conference.voc.schedule()
     try:
         create_orga_assembly_schedule()
     except Exception as e:
@@ -454,8 +303,8 @@ def cron():
             git("rm events/*  >/dev/null")
         os.makedirs("events", exist_ok=True)
 
-        #fahrplan.foreach_event(lambda e: e.export("events/", "-origin"))
-        #everything.foreach_event(lambda e: e.export("events/", "-hub"))
+        # fahrplan.foreach_event(lambda e: e.export("events/", "-origin"))
+        # everything.foreach_event(lambda e: e.export("events/", "-hub"))
 
         write("\nExporting... ")
 
@@ -464,7 +313,6 @@ def cron():
 
         print("\nDone")
         print("  hub      version: " + everything.version())
-
 
     except Exception as e:
         log.error(f"An error occurred: {e}")
