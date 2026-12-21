@@ -839,6 +839,16 @@
           "type": "string",
           "format": "uri"
         },
+        "guid": {
+          "description": "Stable UUID identifying the referenced entity.",
+          "type": "string",
+          "format": "uuid"
+        },
+        "relation": {
+          "description": "Relationship of the referenced event to this event.",
+          "type": "string",
+          "enum": ["PREVIOUS", "NEXT", "PART_OF", "REPEAT", "RESPONSE", "INTERPRETATION"]
+        },
         "title": {
           "type": "string"
         },
@@ -853,23 +863,24 @@
           "pattern": "^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+(\\s*;.*)?$",
           "examples": ["application/vnd.apple.mpegurl", "application/dash+xml", "video/webm", "audio/mpeg"]
         },
-        "languages": {
-          "description": "Languages of the linked resource, ordered by relevance: the first one is the primary language. For an INTERPRETATION link, the target language of the interpretation; otherwise e.g. the languages of the floor audio or of the slides.",
+        "languages": {          "description": "Languages of the linked resource, ordered by relevance: the first one is the primary language. For an INTERPRETATION link, the target language of the interpretation; otherwise e.g. the languages of the floor audio or of the slides.",
           "type": ["array", "null"],
           "items": { "$ref": "#/definitions/Language" },
           "minItems": 1,
           "uniqueItems": true
         }
       },
-      "required": ["url"],
+      "anyOf": [
+        { "required": ["url"] },
+        { "required": ["guid"] }
+      ],
       "allOf": [
         {
           "$comment": "Direct stream URLs must declare their media type.",
           "if": { "required": ["type"], "properties": { "type": { "enum": ["VIDEO_STREAM", "AUDIO_STREAM"] } } },
           "then": { "required": ["mimeType"] }
         }
-      ]
-    },
+      ]    },
     "TrackReference": {
       "type": "object",
       "properties": {
