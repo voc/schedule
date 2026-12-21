@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 from dataclasses import dataclass
-import sys
 import os
+import shutil
 import re
 import json
 import copy
@@ -16,8 +16,12 @@ from urllib.parse import urlparse
 # if lxml is available, try to use it, otherwise fall back to the built in xml parser
 try:
     from lxml import etree as ET
+    HAS_LXML = True
 except ImportError:
     import xml.etree.ElementTree as ET
+    HAS_LXML = False
+    # emit xsi: instead of ns0: prefix, like lxml does
+    ET.register_namespace("xsi", "http://www.w3.org/2001/XMLSchema-instance")
 
 try:
     import voc.tools as tools
@@ -33,10 +37,15 @@ except ImportError:
 
 log = Logger(__name__)
 
-# validator = f"{sys.path[0]}/validator/xsd/validate_schedule_xml.sh"
-validator = f"xmllint --noout --schema {sys.path[0]}/validator/xsd/schedule.xml.xsd"
-# validator = f"xmllint --noout --schema {sys.path[0]}/validator/xsd/schedule-without-person.xml.xsd"
+# resolve the XSD relative to this module, not to the calling script (sys.path[0]);
+# it only exists in a source checkout, the PyPI package does not ship validator/
+xsd_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "validator", "xsd")
+xsd_file = os.path.join(xsd_dir, "schedule.xml.xsd")
+# xsd_file = os.path.join(xsd_dir, "schedule-without-person.xml.xsd")
+validator = f"xmllint --noout --schema {xsd_file}"
 validator_filter = ""
+
+XML_DECLARATION = '<?xml version="1.0" encoding="UTF-8"?>'
 
 
 def set_validator_filter(filter):
@@ -107,6 +116,10 @@ class Schedule(dict):
 
         if json:
             dict.__init__(self, json["schedule"])
+            # generator belongs to the document root (schema.json), older exports of this library put it into schedule;
+            # keep it separate in both cases, otherwise json() and xml() emit it twice
+            nested_generator = self.pop("generator", None)
+            self.generator = json.get("generator") or nested_generator
         elif conference:
             dict.__init__(self, {
                 "version": version,
@@ -114,6 +127,11 @@ class Schedule(dict):
             })
 
         if "days" in self["conference"]:
+            # days loaded from json are plain dicts, but e.g. get_day_from_time() needs day.start/day.end
+            self["conference"]["days"] = [
+                day if isinstance(day, ScheduleDay) else ScheduleDay(json=day)
+                for day in self["conference"]["days"]
+            ]
             self._generate_stats("start" not in self["conference"])
         else:
             self["conference"]["days"] = []
@@ -265,7 +283,9 @@ class Schedule(dict):
         schedule = copy.deepcopy(self)
         if name:
             schedule["conference"]["title"] += f" - {name}"
-        return Schedule(json={"schedule": schedule})
+        result = Schedule(json={"schedule": schedule})
+        result.generator = self.generator
+        return result
 
     def version(self):
         return self["version"]
@@ -333,9 +353,9 @@ class Schedule(dict):
             if r['name'] != new_name:
                 name_replacements[r['name']] = new_name
                 r['name'] = new_name
-                if isinstance(new_room, Room) and new_room.guid:
-                    r['guid'] = new_room.guid
-                    self._room_ids[new_name] = new_room.guid
+                if isinstance(new_room, Room):
+                    r['guid'] = new_room.uid
+                    self._room_ids[new_name] = new_room.uid
                 elif r.get('guid'):
                     self._room_ids[new_name] = r['guid']
 
@@ -356,11 +376,11 @@ class Schedule(dict):
                 if room not in day["rooms"]:
                     day["rooms"][room] = list()
         elif isinstance(room, Room):
-            if room.name in self._room_ids and self._room_ids[room.name] == room.guid:
+            if self._room_ids.get(room.name) == room.uid:
                 # we know this room already, so return early
                 return
             self.conference("rooms").append(room.json())
-            self._room_ids[room.name] = room.guid
+            self._room_ids[room.name] = room.uid
             self.add_room(room.name)
         # otherwise add new room dict to conference
         elif "name" in room:
@@ -368,7 +388,7 @@ class Schedule(dict):
                 # we know this room already, so return early
                 return
 
-            if 'location' in context:
+            if context and 'location' in context:
                 room['location'] = context['location']
 
             self.conference("rooms").append(room)
@@ -713,6 +733,16 @@ class Schedule(dict):
             elif v is not None:
                 log.error(f"  schedule.xml serialization error: unknown attribute type {k}={v}")
 
+        def _audios(event) -> dict:
+            """
+            Audio channels of an event for <recording>: the original audio (in the event's language)
+            and one channel per real-time interpretation, see schedule.xml.xsd#audios
+            """
+            interpretations = [lang for lang in event.get("interpretations") or [] if lang]
+            if not interpretations:
+                return {}
+            return {"audios": [{"type": "original"}] + [{"type": "interpretation", "language": lang} for lang in interpretations]}
+
         def _to_etree(d, node, parent=""):
             if not d:
                 pass
@@ -728,10 +758,7 @@ class Schedule(dict):
                     _set_attrib(node, "guid", d["guid"])
 
             elif (
-                isinstance(d, dict)
-                or isinstance(d, OrderedDict)
-                or isinstance(d, Event)
-                or isinstance(d, ScheduleDay)
+                isinstance(d, (dict, OrderedDict, Event, ScheduleDay))
             ):
                 # location of base_url sadly differs in frab's json and xml serialization :-(
                 if parent == "schedule" and "base_url" in d:
@@ -743,10 +770,9 @@ class Schedule(dict):
                 count = len(d)
                 recording_license = ""
                 for k, v in d.items():
-                    if parent == "day":
-                        if k[:4] == "day_":
-                            # remove day_ prefix from items
-                            k = k[4:]
+                    if parent == "day" and k[:4] == "day_":
+                        # remove day_ prefix from items
+                        k = k[4:]
 
                     if (
                         k == "id"
@@ -756,6 +782,7 @@ class Schedule(dict):
                         or parent == "generator"
                         or parent == "track"
                         or parent == "color"
+                        or parent == "audio"
                     ):
                         _set_attrib(node, k, v)
                         count -= 1
@@ -765,6 +792,8 @@ class Schedule(dict):
                     elif k == "title" and parent in ["link", "attachment"]:
                         node.text = v
                     elif parent in ["link", "attachment"]:
+                        if parent == "link" and k == "language" and isinstance(v, str):
+                            v = v.split(",", 1)[0].strip()
                         _set_attrib(node, k, v)
                         count -= 1
                     elif count == 1 and isinstance(v, str):
@@ -776,7 +805,7 @@ class Schedule(dict):
                             # create room tag for each instance of a room name
                             node_ = ET.SubElement(node, "room")
                             node_.set("name", k or '')
-                            if k in self._room_ids and self._room_ids[k]:
+                            if self._room_ids.get(k):
                                 node_.set("guid", self._room_ids[k])
 
                             k = "event"
@@ -789,11 +818,14 @@ class Schedule(dict):
                         # ignore room list on confernce
                         if k == 'rooms' and parent == 'conference':
                             continue
+                        # interpretations end up as audio channels in <recording>, see below
+                        elif k == "interpretations" and parent == "event":
+                            continue
                         # special handing for collections: days, rooms etc.
                         elif k[-1:] == "s":
                             # don't ask me why the pentabarf schedule xml schema is so inconsistent --Andi
                             # create collection tag for specific tags, e.g. persons, links etc.
-                            if parent == "event":
+                            if parent == "event" or (parent, k) in (("conference", "links"), ("recording", "audios")):
                                 node_ = ET.SubElement(node, k)
 
                             # remove last char (which is an s)
@@ -819,6 +851,7 @@ class Schedule(dict):
                             v = {
                                 "license": recording_license,
                                 "optout": v,
+                                **_audios(d),
                             }
                         # new style schedule.json (version 2022-12)
                         elif k == "optout":
@@ -833,6 +866,9 @@ class Schedule(dict):
                             _to_etree(v, node_, k)
                         else:
                             _to_etree(v, ET.SubElement(node_, k), k)
+
+                if parent == "event" and "do_not_record" not in d and "recording" not in d and (audios := _audios(d)):
+                    _to_etree({"license": recording_license, "optout": "false", **audios}, ET.SubElement(node, "recording"), "recording")
             else:
                 assert d == "invalid type"
 
@@ -844,23 +880,31 @@ class Schedule(dict):
 
         if method == 'xml' or method == 'etree':
             return root_node
-        elif method == 'bytes':
-            return ET.tostring(root_node, pretty_print=True, xml_declaration=True)
 
-        return ET.tostring(root_node, pretty_print=True, encoding="unicode", doctype='<?xml version="1.0"?>')
+        # every output starts with an XML declaration naming UTF-8 (#40); for 'string' it describes the encoding
+        # the string should be written with, ElementTree refuses to write a declaration for unicode output itself
+        if not HAS_LXML:
+            # stdlib ElementTree has no pretty_print/doctype options
+            ET.indent(root_node)
+            if method == 'bytes':
+                return XML_DECLARATION.encode() + b"\n" + ET.tostring(root_node, encoding="utf-8") + b"\n"
+            return XML_DECLARATION + "\n" + ET.tostring(root_node, encoding="unicode") + "\n"
+
+        if method == 'bytes':
+            return ET.tostring(root_node, pretty_print=True, encoding="UTF-8", doctype=XML_DECLARATION)
+
+        return ET.tostring(root_node, pretty_print=True, encoding="unicode", doctype=XML_DECLARATION)
 
     def json(self, method="json", **args):
-        json = {
+        doc = {
             "$schema": "https://c3voc.de/schedule/schema.json",
-            "schedule": {
-                "generator": self.generator or tools.generator_info(),
-                **self
-            }
+            "generator": self.generator or tools.generator_info(),
+            "schedule": dict(self),
         }
         if method == 'string':
-            return json.dumps(self, indent=2, cls=ScheduleEncoder, **args)
+            return json.dumps(doc, indent=2, cls=ScheduleEncoder, **args)
 
-        return json
+        return doc
 
     def filter(self, name: str, rooms: Union[List[Union[str, Room]], Callable]):
         log.info(f'\nExporting {name}... ')
@@ -916,11 +960,14 @@ class Schedule(dict):
             # TODO we should also validate the json file here
 
         if target_xml:
-            with open(target_xml, "w") as fp:
-                fp.write(self.xml())
+            with open(target_xml, "wb") as fp:
+                fp.write(self.xml('bytes'))
 
             # TODO use python XML validator instead of shell call
             # validate xml
+            if not os.path.exists(xsd_file) or not shutil.which("xmllint"):
+                log.info(f"  skipping XML validation, needs xmllint and {xsd_file}")
+                return
             result = os.system(
                 f'/bin/bash -c "{validator} {target_xml} 2>&1 {validator_filter}; exit \\${{PIPESTATUS[0]}}"'
             )

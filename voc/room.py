@@ -31,10 +31,14 @@ class Room:
     def json(self):
         return self.graphql()
 
+    @property
+    def uid(self):
+        return self.guid or gen_uuid(self.name)
+
     def graphql(self):
         return {
             'name': self.name,
-            'guid': self.guid or gen_uuid(self.name),
+            'guid': self.uid,
             'description': self.description,
             # 'stream_id': room.stream,
             'slug': normalise_string(self.name.lower()),
