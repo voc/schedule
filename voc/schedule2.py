@@ -90,10 +90,14 @@ REFERENCE_TYPES = {
     "LIVESTREAM",
     "VIDEO_STREAM",
     "AUDIO_STREAM",
+    "INTERPRETATION",
 }
 
 # schema2#Reference types which require a mimeType
 STREAM_REFERENCE_TYPES = {"VIDEO_STREAM", "AUDIO_STREAM"}
+
+# schema2#Reference.relation
+REFERENCE_RELATIONS = {"PREVIOUS", "NEXT", "PART_OF", "REPEAT", "RESPONSE", "INTERPRETATION"}
 
 # schema2#Reference.mimeType (RFC 6838 media type, optionally with parameters)
 MIME_TYPE_RE = re.compile(r"^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+(\s*;.*)?$")
@@ -178,6 +182,18 @@ def reference_type(link_type: str | None) -> str:
     if link_type and link_type.upper() in REFERENCE_TYPES:
         return link_type.upper()
     return "RELATED"
+
+
+def reference_relation(value: str | None) -> str | None:
+    """Normalize a valid schema2#Reference.relation, dropping unknown values."""
+    if isinstance(value, str) and value:
+        relation = value.upper()
+        if relation in REFERENCE_RELATIONS:
+            return relation
+        log.debug(f"  dropping invalid reference relation {value!r}")
+    elif value is not None:
+        log.debug(f"  dropping invalid reference relation {value!r}")
+    return None
 
 
 def slugify(value: str) -> str:
@@ -301,6 +317,7 @@ class Schedule2Encoder(ScheduleEncoder):
             'title': event['title'],
             'subtitle': event['subtitle'] or None,
             'languages': languages(event['language']),
+            **({'interpretations': i} if (i := languages(event['interpretations'])) else {}),
             **({'track': {'slug': self.track_slug(event['track'])}} if event['track'] else {}),
             'abstract': event['abstract'],
             'description': event['description'],
@@ -371,27 +388,41 @@ class Schedule2Encoder(ScheduleEncoder):
         """
         if isinstance(link, str):
             link = {"url": link}
+        url = link.get("url")
+        guid = link.get("guid")
+        if not url and not guid:
+            raise ValueError("schedule2 references require a url or guid")
         type_ = reference_type(link.get('type'))
         mime_type = link.get('mimeType') or link.get('mime_type')
         if mime_type and not MIME_TYPE_RE.match(str(mime_type)):
             log.debug(f"  dropping invalid mimeType {mime_type!r}")
             mime_type = None
         if type_ in STREAM_REFERENCE_TYPES and not mime_type:
-            log.warning(f"  {type_} link {link['url']} has no mimeType, using LIVESTREAM")
+            log.warning(f"  {type_} link {url or guid} has no mimeType, using LIVESTREAM")
             type_ = 'LIVESTREAM'
         # fmt: off
         return {
             'type': type_,
-            'url': self.abs_url(link['url']),
-            **({'title': link['title']} if link.get('title') and link['title'] != link['url'] else {}),
+            **({'url': self.abs_url(url)} if url else {}),
+            **({'guid': guid} if guid else {}),
+            **({'relation': relation} if (relation := reference_relation(link.get('relation'))) else {}),
+            **({'title': link['title']} if link.get('title') and link['title'] != url else {}),
             **({'mimeType': mime_type} if mime_type else {}),
+            **({'languages': langs} if (langs := languages(link.get('languages', link.get('language')))) else {}),
         }
         # fmt: on
 
     def encode_attachment(self, attachment: dict):
+        url = attachment.get("url")
+        guid = attachment.get("guid")
+        if not url and not guid:
+            raise ValueError("schedule2 attachments require a url or guid")
         return {
-            "url": self.abs_url(attachment["url"]),
+            **({"url": self.abs_url(url)} if url else {}),
+            **({"guid": guid} if guid else {}),
+            **({"relation": relation} if (relation := reference_relation(attachment.get("relation"))) else {}),
             **({"title": attachment["title"]} if attachment.get("title") else {}),
+            **({"languages": langs} if (langs := languages(attachment.get("languages", attachment.get("language")))) else {}),
         }
 
     def encode_day(self, day: ScheduleDay | dict):
@@ -407,6 +438,7 @@ class Schedule2Encoder(ScheduleEncoder):
             "name": room["name"],
             "slug": slugify(room["name"]),
             "guid": room.get("guid") or tools.gen_uuid(room["name"]),
+            **({"features": room["features"]} if room.get("features") else {}),
             **({"stream": {"id": room["stream"]}} if room.get("stream") else {}),
             **(
                 {"capacity": room["capacity"]}

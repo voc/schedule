@@ -229,6 +229,13 @@ def test_room_with_unusable_name_gets_valid_slug(democon):
     assert rooms[0]['slug'] == slugify('🎤')
 
 
+def test_room_scheduling_feature_is_kept(validator, democon):
+    democon['schedule']['conference']['rooms'][0]['features'] = {'scheduling': 'CONCURRENT'}
+    rooms = encode(democon)['schedule']['conference']['rooms']
+    assert rooms[0]['features'] == {'scheduling': 'CONCURRENT'}
+    assert_valid(validator, encode(democon))
+
+
 # --- events -----------------------------------------------------------------------------
 
 def test_event_languages_keep_bcp47_tags(democon):
@@ -286,6 +293,48 @@ def test_relative_urls_are_resolved_against_base_url(democon):
         {'type': 'RELATED', 'url': 'https://example.org/', 'title': 'Example'},
         {'type': 'FEEDBACK', 'url': 'http://localhost/democon/schedule/feedback/'},
     ]
+
+
+def test_event_interpretations(democon):
+    event = encoded_event(democon, language='en', interpretations=['DE', 'pt_br', 'de'])
+    assert event['languages'] == ['en']
+    assert event['interpretations'] == ['de', 'pt-BR']
+
+
+@pytest.mark.parametrize('value', [None, []])
+def test_event_without_interpretations(democon, value):
+    assert 'interpretations' not in encoded_event(democon, interpretations=value)
+
+
+def test_interpretation_link_with_language(democon):
+    event = encoded_event(democon, links=[{'type': 'interpretation', 'url': 'https://audio.c3lingo.org/', 'language': 'de,en'}])
+    assert event['links'] == [{'type': 'INTERPRETATION', 'url': 'https://audio.c3lingo.org/', 'languages': ['de', 'en']}]
+
+
+def test_attachment_language(democon):
+    event = encoded_event(democon, attachments=[{'url': '/media/slides.pdf', 'language': 'EN'}])
+    assert event['attachments'][0]['languages'] == ['en']
+
+
+def test_invalid_link_language_is_dropped(democon):
+    assert 'languages' not in encoded_event(democon, links=[{'url': 'https://example.org/', 'language': '??'}])['links'][0]
+
+
+def test_conference_interpretation_link(democon):
+    democon['schedule']['conference']['links'] = [{'type': 'interpretation', 'url': 'https://audio.c3lingo.org/', 'language': 'de'}]
+    links = encode(democon)['schedule']['conference']['links']
+    assert links == [{'type': 'INTERPRETATION', 'url': 'https://audio.c3lingo.org/', 'languages': ['de']}]
+
+
+def test_link_can_reference_event_by_guid(democon):
+    guid = 'b9eb2dc6-a33e-5e58-a2e2-5b5f8e0e3a9f'
+    event = encoded_event(democon, links=[{'guid': guid, 'relation': 'previous'}])
+    assert event['links'] == [{'type': 'RELATED', 'guid': guid, 'relation': 'PREVIOUS'}]
+
+
+def test_invalid_link_relation_is_dropped(democon):
+    event = encoded_event(democon, links=[{'url': 'https://example.org/', 'relation': 'parent'}])
+    assert 'relation' not in event['links'][0]
 
 
 def test_link_title_equal_to_url_is_dropped(democon):
@@ -478,6 +527,10 @@ def test_encoded_examples_are_valid(validator, name):
         {'type': 'VIDEO_STREAM', 'url': 'https://cdn.example/s1.m3u8', 'mimeType': 'application/vnd.apple.mpegurl'},
         {'type': 'AUDIO_STREAM', 'url': 'https://cdn.example/s1.mp3'},
     ]},
+    {'language': 'en', 'interpretations': ['de', 'pt-BR']},
+    {'links': [{'type': 'interpretation', 'url': 'https://audio.c3lingo.org/', 'language': 'de, en'}]},
+    {'attachments': [{'url': '/media/slides.pdf', 'title': 'Slides', 'language': 'en'}]},
+    {'links': [{'guid': 'b9eb2dc6-a33e-5e58-a2e2-5b5f8e0e3a9f', 'relation': 'PREVIOUS'}]},
 ], ids=str)
 def test_encoded_variants_are_valid(validator, democon, changes):
     first_event(democon).update(changes)
