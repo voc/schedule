@@ -1,15 +1,18 @@
-from collections.abc import Callable, Generator
+from collections.abc import Callable, Generator, Iterator
 import xml.etree.ElementTree as ET
 from xml.etree.ElementTree import ElementTree
-from datetime import datetime, timedelta 
+from datetime import date, datetime, timedelta
 import dateutil.parser
 
+import pytz
 import requests
 
 try:
     from voc.event import Event
+    from voc.tools import local_bounds, same_room, str2timedelta
 except ImportError:
     from event import Event
+    from tools import local_bounds, same_room, str2timedelta
 
 
 # from https://git.cccv.de/hub/hub/-/blob/develop/src/core/schedules/schedulexml.py#L65
@@ -64,6 +67,13 @@ class ScheduleXML:
         b = self._schedule.find('base_url') or self._schedule.find('conference/base_url')
         return b.text if b is not None else None
 
+    def generator_name(self):
+        # an element without children is falsy, so it has to be compared with None
+        generator = self._schedule.find('generator')
+        if generator is None or not generator.get('name'):
+            raise ValueError('The schedule has no generator name')
+        return generator.get('name')
+
     def conference(self, key=None, filter: Callable|None = None, fallback=None):
         c = self._schedule.find('conference')
         assert c is not None, "Schedule XML must contain a conference node"
@@ -75,6 +85,11 @@ class ScheduleXML:
             return c.find(key) or fallback if c is not None else fallback
         else:
             return c
+
+    def conference_zone(self):
+        # unlike conference(), this also works for schedules without a conference node
+        name = self._schedule.findtext('conference/time_zone_name')
+        return pytz.timezone(name) if name else None
 
     def days(self):
         return self._schedule.findall('day')
@@ -100,6 +115,24 @@ class ScheduleXML:
                     e['guid'] = event.attrib.get('guid')
                     yield e
 
+    def _day_events(self, day, day_date: date, room=None) -> Generator['EventXML', None, None]:
+        day_start = dateutil.parser.parse(day.attrib['start']) if day.attrib.get('start') else None
+        zone = self.conference_zone()
+        if day_start and zone and day_start.tzinfo is not None:
+            day_start = day_start.astimezone(zone)
+        for node in day.findall('room'):
+            if room is not None and not same_room(room, node.attrib.get('name'), node.attrib.get('guid')):
+                continue
+            for event in node.findall('event'):
+                e = EventXML(event, parent=self, day_date=day_date.isoformat())
+                e['id'] = event.attrib.get('id')
+                e['guid'] = event.attrib.get('guid')
+                # Older XML gives only a clock time. On a day starting at 09:00,
+                # an undated 01:00 talk takes place the following morning.
+                if day_start and event.find('date') is None and e.start.time() < day_start.time():
+                    e.start += timedelta(days=1)
+                yield e
+
     # TODO: make this more efficient by: 
     #   a) filter before creating Event objects  and/or
     #   b) building an index of events by id and guid
@@ -116,6 +149,22 @@ class ScheduleXML:
             if result:
                 out.append(result)
         return out
+
+    # events of each day of the schedule in the order they take place, of one room if given
+    def daily_events(self, room=None) -> Iterator[tuple[date, list['EventXML']]]:
+        zone = self.conference_zone()
+        for day in self.days():
+            day_date = date.fromisoformat(day.attrib.get('date') or day.attrib['start'][:10])
+            # events with and without offset cannot be compared, their local times can
+            yield day_date, sorted(self._day_events(day, day_date, room), key=lambda event: event.local_times(zone)[0])
+
+    def daily_bounds(self, room=None) -> Iterator[tuple[date, datetime, datetime]]:
+        """Group by the schedule's day, even when its last event ends the next morning."""
+        zone = self.conference_zone()
+        for day_date, events in self.daily_events(room):
+            bounds = local_bounds(events, zone)
+            if bounds:
+                yield day_date, *bounds
 
     def __str__(self):
         return ET.tounicode(self._schedule, pretty_print=True)
@@ -152,6 +201,18 @@ class EventXML(Event[ElementTree]):
         # In that case, we can use the tag as slug
         if not self['slug'] and self['tag']:
             self._values['slug'] = self['tag']
+
+    @property
+    def duration(self) -> timedelta | None:
+        duration = self['duration']
+        return str2timedelta(duration) if duration else None
+
+    @property
+    def end(self):
+        duration = self.duration
+        if duration is None:
+            raise ValueError(f"Event {self._event.get('guid') or self._event.get('id') or self['title']} has no duration")
+        return self.start + duration
 
     def persons(self) -> list[str]:
         persons = self._event.findall('persons/person')

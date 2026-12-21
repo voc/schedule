@@ -10,7 +10,7 @@ except:
 
 @runtime_checkable
 class Location(Protocol):
-    """Anything with a display name, e.g. locations.mhc.Floor ("B4 OG")."""
+    """Anything with a display name that can be used as a room location."""
     name: str
 
 

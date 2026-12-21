@@ -11,6 +11,7 @@ import sys
 
 from typing import Dict, Union
 from collections import OrderedDict
+from urllib.parse import urlparse
 from bs4 import Tag
 from git import Repo
 
@@ -193,6 +194,9 @@ _RE_STR2TIMEDELTA = re.compile(r'((?P<hours>\d+?)hr?\s*)?((?P<minutes>\d+?)m(ins
 def str2timedelta(s) -> timedelta:
     if ':' in s:
         parts = s.split(':')
+        # the duration of a schedule entry: H:MM
+        if len(parts) == 2:
+            return timedelta(hours=int(parts[0]), minutes=int(parts[1]))
         kwargs = {'seconds': int(parts.pop())}
         if parts:
             kwargs['minutes'] = int(parts.pop())
@@ -225,6 +229,22 @@ def load_json(filename):
         # maintain order from file
         data = parse_json(fp.read())
     return data
+
+
+# load a schedule from an url or a local file, as schedule.xml if the name ends with .xml, otherwise as schedule.json
+def load_schedule(location):
+    from .schedule import Schedule
+    from .schedulexml import ScheduleXML
+
+    location = str(location)
+    url = urlparse(location)
+    remote = url.scheme in ('http', 'https')
+    # ignore query parameters such as ?room.tags=voc when choosing the parser
+    name = url.path if remote else location
+    loader = ScheduleXML if name.lower().endswith('.xml') else Schedule
+    if remote:
+        return loader.from_url(location)
+    return loader.from_file(location)
 
 
 def get_version():
@@ -321,6 +341,29 @@ def commit_changes_if_something_relevant_changed(schedule):
     git('add *.json *.xml events/*.json')
     git('commit -m "version {}"'.format(schedule.version()))
     git('push')
+
+
+# whether a room, given as Room or by its name, is the room with this name and guid
+def same_room(room, name, guid=None):
+    if isinstance(room, str):
+        return room == name
+    # rooms that both have a guid are compared by it, rooms of older schedules by their name
+    if room.guid and guid:
+        return room.guid == guid
+    return room.name == name
+
+
+# first start and last end of the given events as clock times of the zone, None if there are no events
+def local_bounds(events, zone=None):
+    first = last = None
+    for event in events:
+        start, end = event.local_times(zone)
+        if first is None or start < first:
+            first = start
+        if last is None or end > last:
+            last = end
+
+    return (first, last) if first is not None else None
 
 
 # remove talks starting before 9 am

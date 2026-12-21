@@ -4,7 +4,7 @@ import json
 from collections.abc import Mapping
 from typing import Any, TypeVar
 import dateutil.parser
-from datetime import datetime
+from datetime import datetime, tzinfo
 
 try:
     from voc.tools import str2timedelta, format_duration
@@ -130,6 +130,16 @@ class Event[T = dict[str, Any]](Mapping):
     @property
     def end(self):
         return self.start + self.duration
+
+    # start and end as clock times of the given time zone, without offset
+    def local_times(self, zone: tzinfo | None = None) -> tuple[datetime, datetime]:
+        start, end = self.start, self.end
+
+        # convert both endpoints before dropping the offsets, times without offset are taken as local
+        if zone is not None and start.tzinfo is not None:
+            start = start.astimezone(zone)
+            end = end.astimezone(zone)
+        return start.replace(tzinfo=None), end.replace(tzinfo=None)
 
     def __getitem__(self, key):
         return self._event.get(key)

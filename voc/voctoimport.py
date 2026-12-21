@@ -16,13 +16,13 @@ from gql.transport.aiohttp import AIOHTTPTransport
 try:
     from .schedule import Schedule
     from .schedulexml import ScheduleXML
-    from .tools import gen_uuid, normalise_string
+    from .tools import gen_uuid, load_schedule, normalise_string
 
 
 except ImportError:
     from schedule import Schedule
     from schedulexml import ScheduleXML
-    from tools import gen_uuid, normalise_string
+    from tools import gen_uuid, load_schedule, normalise_string
 
 
 transport = AIOHTTPTransport(
@@ -193,11 +193,10 @@ def run(args: argparse.Namespace):
     schedule: Schedule|ScheduleXML
     
     if args.file is not None:
-        path = args.file
-        schedule = ScheduleXML.from_file(path) if path.endswith('.xml') else Schedule.from_file(path)
+        schedule = load_schedule(args.file)
     else:
-        url =  args.url or f'https://pretalx.c3voc.de/{args.acronym or args.conference}/schedule/export/schedule.json'
-        schedule = ScheduleXML.from_url(url) if url.endswith('.xml') else Schedule.from_url(url)
+        url = args.url or f'https://pretalx.c3voc.de/{args.acronym or args.conference}/schedule/export/schedule.json'
+        schedule = load_schedule(url)
 
     instace = VoctoImport(schedule)
 

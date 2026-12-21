@@ -4,9 +4,9 @@ import os
 import re
 import sys
 from collections import OrderedDict
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any, Literal, overload
 from urllib.parse import urlparse
 
@@ -105,6 +105,8 @@ class Schedule(dict):
         self.origin_system = None
         self.stats: ScheduleStats
         self.generator = None
+        # Preserve the input metadata separately from the generator used for exports.
+        self.source_generator = json.get("generator") if json else None
 
         if json:
             dict.__init__(self, json["schedule"])
@@ -263,12 +265,19 @@ class Schedule(dict):
     def reset_generator(self):
         self.generator = tools.generator_info()
 
+    def generator_name(self):
+        # JSON feeds put the generator either at the root or inside "schedule".
+        generator = self.source_generator or self.get("generator") or self.generator
+        if generator is None or not generator.get("name"):
+            raise ValueError("The schedule has no generator name")
+        return generator.get("name")
+
     # TODO: test if this method still works after refactoring of Schedule class to dict child
     def copy(self, name=None):
         schedule = copy.deepcopy(self)
         if name:
             schedule["conference"]["title"] += f" - {name}"
-        return Schedule(json={"schedule": schedule})
+        return Schedule(json={"generator": schedule.source_generator, "schedule": schedule})
 
     def version(self):
         return self["version"]
@@ -282,6 +291,11 @@ class Schedule(dict):
         if not self._tz:
             self.tz()
         return self._tz.localize(dt)
+
+    def conference_zone(self):
+        # unlike tz(), this returns None for schedules without time_zone_name
+        name = self.conference("time_zone_name")
+        return pytz.timezone(name) if name else None
 
     def conference(self, key=None, filter: Callable|None = None, fallback=None):
         if key:
@@ -437,6 +451,23 @@ class Schedule(dict):
             for room in day["rooms"]:
                 for event in day["rooms"][room]:
                     yield event if isinstance(event, Event) else Event(event)
+
+    def _day_events(self, day, room=None):
+        guids = {r["name"]: r.get("guid") for r in self.conference("rooms") or []}
+        for name in day["rooms"]:
+            if room is not None and not tools.same_room(room, name, guids.get(name)):
+                continue
+            for event in day["rooms"][name]:
+                # Event normalizes its input dict in place, the copy keeps the day as it is
+                yield event if isinstance(event, Event) else Event(dict(event))
+
+    # events of each day of the schedule in the order they take place, of one room if given
+    def daily_events(self, room=None) -> Iterator[tuple[date, list[Event]]]:
+        zone = self.conference_zone()
+        for day in self.days():
+            # events with and without offset cannot be compared, their local times can
+            events = sorted(self._day_events(day, room), key=lambda event: event.local_times(zone)[0])
+            yield date.fromisoformat(day["date"]), events
 
     def add_event(self, event: Event, options=None):
         """Add event to its day and room. Without a slug one is generated from the title,
@@ -934,6 +965,14 @@ class Schedule(dict):
             )
             if result != 0 and validator_filter:
                 log.warning("  (validation errors might be hidden by validator_filter)")
+
+    def daily_bounds(self, room=None) -> Iterator[tuple[date, datetime, datetime]]:
+        """Group by the schedule's day, even when its last event ends the next morning."""
+        zone = self.conference_zone()
+        for day_date, events in self.daily_events(room):
+            bounds = tools.local_bounds(events, zone)
+            if bounds:
+                yield day_date, *bounds
 
     def __str__(self):
         return json.dumps(self, indent=2, cls=ScheduleEncoder)
