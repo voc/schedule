@@ -1,6 +1,6 @@
 import pytest
 
-from voc import Schedule
+from voc import Room, Schedule
 
 ROOMS = [
     {'name': 'Main Hall', 'guid': '67D04C40-B35A-496A-A31C-C0F3FF63DAB7'},
@@ -25,6 +25,29 @@ def test_add_rooms_with_location_context():
     schedule.add_rooms([dict(r) for r in ROOMS], {'location': 'Hamburg'})
 
     assert [r['location'] for r in schedule.rooms(mode='dicts')] == ['Hamburg', 'Hamburg']
+
+
+def test_add_room_without_guid_uses_derived_uid():
+    schedule = make_schedule()
+    room = Room(name='Unpinned Room')
+
+    schedule.add_room(room)
+    schedule.add_room(room)
+
+    assert schedule.room(name=room.name)['guid'] == room.uid
+    assert len(schedule.rooms(mode='dicts')) == 1
+    assert f'<room name="{room.name}" guid="{room.uid}"/>' in schedule.xml()
+
+
+def test_rename_room_without_guid_uses_derived_uid():
+    schedule = make_schedule()
+    schedule.add_room(Room(guid='old-guid', name='Old Room'))
+    replacement = Room(name='New Room')
+
+    schedule.rename_rooms({'Old Room': replacement})
+
+    assert schedule.room(name=replacement.name)['guid'] == replacement.uid
+    assert f'guid="{replacement.uid}"' in schedule.xml()
 
 
 def test_add_event_to_schedule_loaded_from_json(tmp_path):
