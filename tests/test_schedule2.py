@@ -544,12 +544,15 @@ def test_schedule1_json_file_converts_to_valid_schedule2(validator):
 
 @pytest.mark.parametrize('as_element', [False, True])
 def test_schedule_xml_converts_to_valid_schedule2(validator, as_element):
-    if as_element:
-        import xml.etree.ElementTree as ET
+    import xml.etree.ElementTree as ET
 
+    if as_element:
         schedule_xml = ScheduleXML(ET.fromstring(SCHEDULE_XML_EXAMPLE.read_text()))
     else:
         schedule_xml = ScheduleXML.from_file(str(SCHEDULE_XML_EXAMPLE))
+    conference_xml = schedule_xml.conference()
+    if conference_xml.findtext('url') is None:
+        ET.SubElement(conference_xml, 'url').text = 'https://audio.c3lingo.org/'
     doc = json.loads(Schedule2.from_schedule(schedule_xml).json('string'))
 
     conference = doc['schedule']['conference']

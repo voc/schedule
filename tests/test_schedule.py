@@ -201,7 +201,7 @@ def test_xml_conference_links_are_wrapped(xml_backend):
     root, _ = find_event(schedule.xml(), event['guid'])
     links = root.findall('conference/links/link')
     assert [(link.get('href'), link.get('type'), link.get('language'), link.text) for link in links] == [
-        ('https://audio.c3lingo.org/', 'interpretation', 'de, en', 'c3lingo audio relay'),
+        ('https://audio.c3lingo.org/', 'interpretation', 'de', 'c3lingo audio relay'),
     ]
     assert root.find('conference/link') is None
 

@@ -792,6 +792,8 @@ class Schedule(dict):
                     elif k == "title" and parent in ["link", "attachment"]:
                         node.text = v
                     elif parent in ["link", "attachment"]:
+                        if parent == "link" and k == "language" and isinstance(v, str):
+                            v = v.split(",", 1)[0].strip()
                         _set_attrib(node, k, v)
                         count -= 1
                     elif count == 1 and isinstance(v, str):
