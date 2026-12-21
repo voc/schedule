@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://c3voc.de/schema/schedule2",
-  "version": "beta-2_wip",
+  "version": "beta-2",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -41,11 +41,7 @@
         "state": {
           "description": "The state of the schedule, indicating whether it is a draft or has been published.",
           "type": "string",
-          "enum": [
-            "DRAFT",
-            "PUBLISHED",
-            "ARCHIVED"
-          ]
+          "enum": ["DRAFT", "PUBLISHED", "ARCHIVED"]
         },
         "baseUrl": {
           "description": "Base URL for the conference schedule system",
@@ -58,10 +54,7 @@
         "events": {
           "type": "array",
           "items": {
-            "oneOf": [
-              { "$ref": "#/definitions/Event" },
-              { "$ref": "#/definitions/MetaEvent" }
-            ]
+            "oneOf": [{ "$ref": "#/definitions/Event" }, { "$ref": "#/definitions/MetaEvent" }]
           }
         },
         "persons": {
@@ -101,13 +94,7 @@
     "Conference": {
       "type": "object",
       "title": "Conference",
-      "required": [
-        "title",
-        "acronym",
-        "days",
-        "start",
-        "end"
-      ],
+      "required": ["title", "acronym", "days", "start", "end"],
       "additionalProperties": false,
       "properties": {
         "acronym": {
@@ -182,24 +169,18 @@
             "name": {
               "type": "string",
               "description": "Short name or acronym of the organisation hosting the conference",
-              "examples": [
-                "CCC"
-              ]
+              "examples": ["CCC"]
             },
             "title": {
               "type": "string",
               "description": "Full name of the organisation hosting the conference",
-              "examples": [
-                "Chaos Computer Club e.V."
-              ]
+              "examples": ["Chaos Computer Club e.V."]
             },
             "url": {
               "type": "string",
               "format": "uri",
-              "examples": [
-                "https://ccc.de"
-              ]
-            } 
+              "examples": ["https://ccc.de"]
+            }
           }
         },
         "sameAs": {
@@ -209,9 +190,7 @@
             "format": "uri"
           },
           "description": "Alternate URIs identifying this conference.",
-          "examples": [
-            "https://www.wikidata.org/wiki/Q141455450"
-          ]
+          "examples": ["https://www.wikidata.org/wiki/Q141455450"]
         },
         "partOf": {
           "type": "array",
@@ -220,9 +199,7 @@
             "format": "uri"
           },
           "description": "URIs identifying the parent conference/series/etc.",
-          "examples": [
-            "https://www.wikidata.org/wiki/Q141455450"
-          ]
+          "examples": ["https://www.wikidata.org/wiki/Q141455450"]
         },
         "links": {
           "description": "Further links for this conference, e.g. blog, schedule, volunteer system, recordings, care/help team, or other connected services.",
@@ -344,10 +321,7 @@
           "pattern": "^[A-Z0-9]+$"
         },
         "image": {
-          "oneOf": [
-            { "type": "null" },
-            { "$ref": "#/definitions/Image" }
-          ]
+          "oneOf": [{ "type": "null" }, { "$ref": "#/definitions/Image" }]
         },
         "start": {
           "$ref": "#/definitions/DateTime",
@@ -464,7 +438,10 @@
           "items": {
             "type": "string",
             "anyOf": [
-              { "const": "DO_NOT_RECORD", "description": "The speakers opted out of recording this event. A missing flag does not mean the event will be recorded: that depends on the room (`Room.features.recording`) and the conference. Corresponds to `do_not_record: true` in schedule.json v1 and `<recording><optout>true</optout></recording>` in schedule.xml." },
+              {
+                "const": "DO_NOT_RECORD",
+                "description": "The speakers opted out of recording this event. A missing flag does not mean the event will be recorded: that depends on the room (`Room.features.recording`) and the conference. Corresponds to `do_not_record: true` in schedule.json v1 and `<recording><optout>true</optout></recording>` in schedule.xml."
+              },
               { "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$", "description": "Other flag, in UPPER_SNAKE_CASE." }
             ]
           },
@@ -474,15 +451,7 @@
           "$ref": "#/definitions/Meta"
         }
       },
-      "required": [
-        "abstract",
-        "guid",
-        "participants",
-        "subtitle",
-        "title",
-        "type",
-        "url"
-      ],
+      "required": ["abstract", "guid", "participants", "subtitle", "title", "type", "url"],
       "allOf": [
         {
           "$comment": "An event takes place either in a room or at a location, never both. Requiring one of them is enforced by PublishedEvent.",
@@ -491,18 +460,14 @@
         {
           "$comment": "An event not fully scheduled (it has a duration, or a start without an end) needs an explicit pre-schedule state.",
           "if": {
-            "anyOf": [
-              { "required": ["duration"] },
-              { "required": ["start"], "not": { "required": ["end"] } }
-            ]
+            "anyOf": [{ "required": ["duration"] }, { "required": ["start"], "not": { "required": ["end"] } }]
           },
           "then": {
             "required": ["state"],
             "properties": { "state": { "enum": ["DRAFT", "SUBMITTED", "WITHDRAWN", "ACCEPTED", "REJECTED"] } }
           }
         },
-        {
-          "$comment": "Event duration is redundant once start AND end are set.",
+        {          "$comment": "Event duration is redundant once start AND end are set.",
           "if": { "required": ["start", "end"] },
           "then": { "properties": { "duration": false } }
         }
@@ -518,13 +483,7 @@
           "description": "Main role of this person at the event",
           "type": "string",
           "default": "SPEAKER",
-          "enum": [
-            "SPEAKER",
-            "MODERATOR",
-            "CONTRIBUTOR",
-            "HOST",
-            "GUEST"
-          ]
+          "enum": ["SPEAKER", "MODERATOR", "CONTRIBUTOR", "HOST", "GUEST"]
         },
         "guid": {
           "type": "string",
@@ -558,10 +517,7 @@
       "properties": {
         "type": {
           "type": "string",
-          "enum": [
-            "BREAK",
-            "META"
-          ]
+          "enum": ["BREAK", "META"]
         },
         "title": {
           "type": "string"
@@ -575,18 +531,14 @@
         },
         "start": {
           "$ref": "#/definitions/DateTime",
-          "examples": [
-            "2020-12-14T09:00:00+01:00"
-          ]
+          "examples": ["2020-12-14T09:00:00+01:00"]
         },
         "end": {
           "$ref": "#/definitions/DateTime",
-          "examples": [
-            "2020-12-14T10:00:00+01:00"
-          ]
+          "examples": ["2020-12-14T10:00:00+01:00"]
         },
         "room": {
-          "$TODO": "should we allow multiple rooms for meta events?",  
+          "$TODO": "should we allow multiple rooms for meta events?",
           "$ref": "#/definitions/RoomReference"
         },
         "meta": {
@@ -707,7 +659,7 @@
         "geolocation": {
           "$ref": "#/definitions/GeoJSON"
         },
-        "sameAs":{
+        "sameAs": {
           "type": "array",
           "items": {
             "type": "string",
@@ -722,10 +674,7 @@
           }
         },
         "parent": {
-          "$oneOf": [
-            { "$ref": "#/definitions/RoomReference" },
-            { "$ref": "#/definitions/RoomGrouping" }
-          ]
+          "$oneOf": [{ "$ref": "#/definitions/RoomReference" }, { "$ref": "#/definitions/RoomGrouping" }]
         },
         "meta": {
           "$ref": "#/definitions/Meta"
@@ -756,10 +705,10 @@
         "recording": {
           "type": "string",
           "enum": [
-            "RECORD_BY_DEFAULT", 
-            "NOT_RECORDED_BY_DEFAULT", 
-            "RECORDING_FORBIDDEN", 
-            "RECORDING_NOT_POSSIBLE", 
+            "RECORD_BY_DEFAULT",
+            "NOT_RECORDED_BY_DEFAULT",
+            "RECORDING_FORBIDDEN",
+            "RECORDING_NOT_POSSIBLE",
             "UNKNOWN"
           ]
         },
@@ -768,8 +717,14 @@
           "description": "Whether events in this room may overlap in time. Missing means `EXCLUSIVE`.",
           "default": "EXCLUSIVE",
           "oneOf": [
-            { "const": "EXCLUSIVE", "description": "Default. One event at a time: events in this room should not overlap. Overlapping events are still valid, but validators may warn about them, and consumers should still show all of them." },
-            { "const": "CONCURRENT", "description": "Several events may take place in this room at the same time, e.g. at the tables of a workshop area or in a space for self-organized sessions. Overlapping events are intended, not an error: consumers show them side by side, and validators do not warn about them." }
+            {
+              "const": "EXCLUSIVE",
+              "description": "Default. One event at a time: events in this room should not overlap. Overlapping events are still valid, but validators may warn about them, and consumers should still show all of them."
+            },
+            {
+              "const": "CONCURRENT",
+              "description": "Several events may take place in this room at the same time, e.g. at the tables of a workshop area or in a space for self-organized sessions. Overlapping events are intended, not an error: consumers show them side by side, and validators do not warn about them."
+            }
           ]
         }
       }
@@ -855,15 +810,15 @@
         "service": {
           "description": "Only needed when the URL alone doesn't unambiguously identify the software, e.g. a self-hosted instance.",
           "type": "string",
-          "enum": ["MASTODON", "VOCTOWEB", "PEERTUBE", "FORGEJO", "GITLAB"]
-        },
+          "enum": ["MASTODON", "VOCTOWEB", "PEERTUBE", "FORGEJO", "GITLAB"]        },
         "mimeType": {
           "description": "Media type (RFC 6838) of the linked resource, optionally with parameters. Required for VIDEO_STREAM and AUDIO_STREAM links so clients can pick a stream they are able to play.",
           "type": "string",
           "pattern": "^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+(\\s*;.*)?$",
           "examples": ["application/vnd.apple.mpegurl", "application/dash+xml", "video/webm", "audio/mpeg"]
         },
-        "languages": {          "description": "Languages of the linked resource, ordered by relevance: the first one is the primary language. For an INTERPRETATION link, the target language of the interpretation; otherwise e.g. the languages of the floor audio or of the slides.",
+        "languages": {
+          "description": "Languages of the linked resource, ordered by relevance: the first one is the primary language. For an INTERPRETATION link, the target language of the interpretation; otherwise e.g. the languages of the floor audio or of the slides.",
           "type": ["array", "null"],
           "items": { "$ref": "#/definitions/Language" },
           "minItems": 1,
@@ -880,7 +835,8 @@
           "if": { "required": ["type"], "properties": { "type": { "enum": ["VIDEO_STREAM", "AUDIO_STREAM"] } } },
           "then": { "required": ["mimeType"] }
         }
-      ]    },
+      ]
+    },
     "TrackReference": {
       "type": "object",
       "properties": {
@@ -915,10 +871,12 @@
     "LocalizationMap": {
       "type": "object",
       "additionalProperties": false,
-      "examples": [{
-        "de": "Das Opening gibt euch die wichtigsten Infos für den Congress…", 
-        "en": "The Opening covers everything you need to know about the Congress…"
-      }],
+      "examples": [
+        {
+          "de": "Das Opening gibt euch die wichtigsten Infos für den Congress…",
+          "en": "The Opening covers everything you need to know about the Congress…"
+        }
+      ],
       "patternProperties": {
         "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-[A-Za-z0-9]{1,8})*$": {
           "type": "string"
@@ -948,9 +906,7 @@
             "type": "string",
             "format": "uri"
           },
-          "examples": [
-            ["https://www.openstreetmap.org/relation/2554571#v6", "https://www.wikidata.org/wiki/Q896114"]
-          ]
+          "examples": [["https://www.openstreetmap.org/relation/2554571#v6", "https://www.wikidata.org/wiki/Q896114"]]
         }
       },
       "required": ["name"]
