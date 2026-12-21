@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from voc import Event
 
@@ -38,3 +38,4 @@ def test_passed_data_dict_is_still_used():
     assert event['guid'] == '33333333-cccc-4ccc-8ccc-333333333333'
     assert event['title'] == 'C'
     assert event['room'] == 'Main Hall'
+    assert event.duration == timedelta(hours=1)

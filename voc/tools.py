@@ -169,6 +169,8 @@ _RE_STR2TIMEDELTA = re.compile(r'((?P<hours>\d+?)hr?\s*)?((?P<minutes>\d+?)m(ins
 def str2timedelta(s) -> timedelta:
     if ':' in s:
         parts = s.split(':')
+        if len(parts) == 2:
+            return timedelta(hours=int(parts[0]), minutes=int(parts[1]))
         kwargs = {'seconds': int(parts.pop())}
         if parts:
             kwargs['minutes'] = int(parts.pop())

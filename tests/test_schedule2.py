@@ -1,6 +1,6 @@
 import copy
 import json
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -18,9 +18,11 @@ from voc.schedule2 import (
     short_code,
     slugify,
 )
+from voc.schedulexml import ScheduleXML
 
 EXAMPLES = Path(__file__).parent.parent / 'validator' / 'json' / 'examples'
 SCHEMA2 = Path(__file__).parent.parent / 'validator' / 'json' / 'schema2.json'
+SCHEDULE_XML_EXAMPLE = Path(__file__).parent.parent / 'validator' / 'xsd' / 'examples' / 'audio-interpretation.xml'
 
 
 def load(name):
@@ -234,6 +236,23 @@ def test_room_scheduling_feature_is_kept(validator, democon):
     rooms = encode(democon)['schedule']['conference']['rooms']
     assert rooms[0]['features'] == {'scheduling': 'CONCURRENT'}
     assert_valid(validator, encode(democon))
+
+
+@pytest.mark.parametrize('recording', [
+    'record_by_default',
+    'not_recorded_by_default',
+    'recording_forbidden',
+    'recording_not_possible',
+    'unknown',
+])
+def test_schedule1_room_recording_feature_is_normalized(validator, democon, recording):
+    democon['schedule']['conference']['rooms'][0]['features'] = {'recording': recording}
+
+    doc = encode(democon)
+
+    assert doc['schedule']['conference']['rooms'][0]['features']['recording'] == recording.upper()
+    assert democon['schedule']['conference']['rooms'][0]['features']['recording'] == recording
+    assert_valid(validator, doc)
 
 
 # --- events -----------------------------------------------------------------------------
@@ -511,6 +530,42 @@ def assert_valid(validator, doc):
 @pytest.mark.parametrize('name', ['pretalx-democon.json', 'frab-camp2019.json'])
 def test_encoded_examples_are_valid(validator, name):
     assert_valid(validator, encode(load(name)))
+
+
+def test_schedule1_json_file_converts_to_valid_schedule2(validator):
+    schedule = Schedule.from_file(str(EXAMPLES / 'pretalx-democon.json'))
+    doc = json.loads(Schedule2.from_schedule(schedule).json('string'))
+
+    assert_valid(validator, doc)
+    event = doc['schedule']['events'][0]
+    duration = datetime.fromisoformat(event['end']) - datetime.fromisoformat(event['start'])
+    assert duration == timedelta(minutes=30)
+
+
+@pytest.mark.parametrize('as_element', [False, True])
+def test_schedule_xml_converts_to_valid_schedule2(validator, as_element):
+    if as_element:
+        import xml.etree.ElementTree as ET
+
+        schedule_xml = ScheduleXML(ET.fromstring(SCHEDULE_XML_EXAMPLE.read_text()))
+    else:
+        schedule_xml = ScheduleXML.from_file(str(SCHEDULE_XML_EXAMPLE))
+    doc = json.loads(Schedule2.from_schedule(schedule_xml).json('string'))
+
+    conference = doc['schedule']['conference']
+    assert conference['links'] == [{
+        'type': 'INTERPRETATION',
+        'url': 'https://audio.c3lingo.org/',
+        'title': 'c3lingo audio relay',
+    }]
+    event = doc['schedule']['events'][0]
+    assert event['guid'] == 'b9eb2dc6-a33e-5e58-a2e2-5b5f8e0e3a9f'
+    assert event['languages'] == ['en']
+    assert event['interpretations'] == ['de', 'pt-BR']
+    assert event['participants'][0]['guid'] == '0e1d3b4c-1111-5a6b-8c9d-0123456789ab'
+    duration = datetime.fromisoformat(event['end']) - datetime.fromisoformat(event['start'])
+    assert duration == timedelta(minutes=30)
+    assert_valid(validator, doc)
 
 
 @pytest.mark.parametrize('changes', [

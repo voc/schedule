@@ -14,6 +14,7 @@ from voc import tools
 from .event import Event
 from .logger import Logger
 from .schedule import Schedule, ScheduleDay, ScheduleEncoder
+from .schedulexml import ScheduleXML
 
 log = Logger(__name__)
 
@@ -434,11 +435,16 @@ class Schedule2Encoder(ScheduleEncoder):
         }
 
     def encode_room(self, room: dict):
+        features = room.get('features')
+        if isinstance(features, dict):
+            features = dict(features)
+            if isinstance(features.get('recording'), str):
+                features['recording'] = features['recording'].upper()
         return {
             "name": room["name"],
             "slug": slugify(room["name"]),
             "guid": room.get("guid") or tools.gen_uuid(room["name"]),
-            **({"features": room["features"]} if room.get("features") else {}),
+            **({"features": features} if features else {}),
             **({"stream": {"id": room["stream"]}} if room.get("stream") else {}),
             **(
                 {"capacity": room["capacity"]}
@@ -542,8 +548,10 @@ class Schedule2(Schedule):
     """
 
     @classmethod
-    def from_schedule(cls, schedule: Schedule) -> "Schedule2":
-        """Wrap an existing (schedule1) Schedule, so it is exported as schedule2."""
+    def from_schedule(cls, schedule: Schedule | ScheduleXML) -> "Schedule2":
+        """Wrap a schedule1 JSON model or XML parser, so it is exported as schedule2."""
+        if isinstance(schedule, ScheduleXML):
+            schedule = schedule.to_schedule()
         s = cls.__new__(cls)
         dict.__init__(s, copy.copy(dict(schedule)))
         s.__dict__.update(schedule.__dict__)

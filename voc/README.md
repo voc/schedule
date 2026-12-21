@@ -188,12 +188,17 @@ day_1_events = [e for e in schedule.events() if day.start <= e.start < day.end]
 ```python
 from voc import Schedule
 from voc.schedule2 import Schedule2
+from voc.schedulexml import ScheduleXML
 
 schedule = Schedule.from_file("schedule.json")
 
 # Wrap a (schedule.json v1) schedule to export it as schedule2.json, writes schedule.schedule2.json
 schedule2 = Schedule2.from_schedule(schedule)
 schedule2.export("schedule")
+
+# Or load schedule.xml and export it as schedule2.json
+schedule_xml = ScheduleXML.from_file("schedule.xml")
+Schedule2.from_schedule(schedule_xml).export("schedule-from-xml")
 
 # or get the schedule2 document as dict
 doc = schedule2.json()
@@ -223,9 +228,10 @@ The main schedule container that holds conference metadata, days, rooms, and eve
 
 `Schedule` subclass which exports the schedule2.json format.
 
-- `Schedule2.from_schedule(schedule)` - Wrap an existing schedule
+- `Schedule2.from_schedule(schedule)` - Wrap an existing schedule.json v1 model or `ScheduleXML` parser
 - `json()` - schedule2 document as dict
 - `export(prefix_or_target)` - Export to `<prefix>.schedule2.json` or the given `.json` file
+- `ScheduleXML.to_schedule()` - Convert schedule.xml into the schedule.json v1 model used by the Schedule2 exporter
 
 
 #### Event
