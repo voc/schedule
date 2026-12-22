@@ -132,7 +132,7 @@ class Rooms:
 
     CRW_B7_INFO_VOC = Room(
         name="B7 Information",
-        location="Information",
+        location=HMC.B7["EG"],
         description="C3VOC",
         guid="134ee00b-6351-5bbe-a1f2-978c9105ee01",
         char="VOC",
@@ -150,6 +150,7 @@ class Rooms:
 
     CRW_A4_PRSZ = HMC.Office.PRESSEZENTRUM.use(
         name="A4 Pressezentrum",
+        description="Speaker’s Desk, Heralde, Mentalists, Stagemanagement",
         guid="fa5bce41-77d3-570d-92ab-a04230aee93c",
         char="PRSZ",
     )
