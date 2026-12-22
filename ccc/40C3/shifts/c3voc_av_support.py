@@ -2,7 +2,7 @@ from datetime import time, timedelta
 
 from shifts.plans import BlockShiftPlan
 
-from ..congress import Congress40C3
+from ..edition import Congress40C3
 
 
 class C3VocAvSupport(BlockShiftPlan):
@@ -11,7 +11,7 @@ class C3VocAvSupport(BlockShiftPlan):
     team = "C3VOC"
     name = "A/V Support"
     congress = Congress40C3
-    rooms = [Congress40C3.Rooms.CRW_B7_B71_VOC]
+    rooms = [Congress40C3.Crews.B7_B71_VOC]
     schedules_to_fit = (Congress40C3.VOC_SCHEDULE, Congress40C3.SENDEZENTRUM_SCHEDULE)
 
     # Clip blocks to 1 hour before the first event and 1 hour after the last event of each day.

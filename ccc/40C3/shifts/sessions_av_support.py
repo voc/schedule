@@ -2,7 +2,7 @@ from datetime import timedelta
 
 from shifts.plans import ProgrammeShiftPlan
 
-from ..congress import Congress40C3
+from ..edition import Congress40C3
 
 
 class SessionsAvSupport(ProgrammeShiftPlan):
@@ -11,7 +11,7 @@ class SessionsAvSupport(ProgrammeShiftPlan):
     team = "Sessions"
     name = "A/V Support"
     congress = Congress40C3
-    rooms = [Congress40C3.Rooms.E]
+    rooms = [Congress40C3.Crews.E]
     # Hub schedule covers self-organized sessions across all rooms, not just VOC stages.
     schedules_to_fit = (Congress40C3.HUB_SCHEDULE,)
 

@@ -2,15 +2,13 @@ from datetime import timedelta
 
 from shifts.plans import EntryShiftPlan
 
-from ..congress import Congress40C3
+from ..edition import Congress40C3
 
 
-class ShocHerald(EntryShiftPlan):
+class Heralds(EntryShiftPlan):
     """Paired herald shifts on the five main stages with 45 min lead and 15 min lag."""
 
-    team = "SHOC"
-    subteam = "Heralds"
-    name = "Herald"
+    team = "Heralds"
     congress = Congress40C3
     rooms = [
         Congress40C3.Stages.ACCESS,

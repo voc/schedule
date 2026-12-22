@@ -1,3 +1,4 @@
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, fields, replace
 from typing import Protocol, runtime_checkable
 
@@ -118,5 +119,71 @@ class Room:
     def update_name(self, new_name: str, update_parent=True):
         if self._parent and update_parent:
             self._parent.rename_rooms({self.name: new_name})
-    
+
         self.name = new_name
+
+
+class RoomCatalogMeta(type):
+    """Metaclass turning a Room namespace class into an ordered Sequence[Room]."""
+
+    def __init__(cls, name: str, bases: tuple[type, ...], namespace: dict) -> None:
+        super().__init__(name, bases, namespace)
+        by_uid: dict[str, Room] = {}
+        for room in cls._items():
+            if not (room.guid or room.name):
+                continue
+            uid = room.uid
+            prev = by_uid.get(uid)
+            if prev is not None and prev is not room:
+                raise ValueError(
+                    f"{name} defines duplicate room GUID {uid!r} for {prev.name!r} and {room.name!r}"
+                )
+            by_uid[uid] = room
+
+    def _items(cls) -> tuple[Room, ...]:
+        seen: set[int] = set()
+        rooms: list[Room] = []
+
+        def collect(catalog: type) -> None:
+            for base in catalog.__bases__:
+                if isinstance(base, RoomCatalogMeta) and base is not RoomCatalog:
+                    collect(base)
+            for value in catalog.__dict__.values():
+                if isinstance(value, Room) and id(value) not in seen:
+                    seen.add(id(value))
+                    rooms.append(value)
+
+        collect(cls)
+        return tuple(rooms)
+
+    def __iter__(cls) -> Iterator[Room]:
+        return iter(cls._items())
+
+    def __len__(cls) -> int:
+        return len(cls._items())
+
+    def __getitem__(cls, index: int | slice) -> Room | tuple[Room, ...]:
+        return cls._items()[index]
+
+    def __contains__(cls, item: object) -> bool:
+        return item in cls._items()
+
+    def __bool__(cls) -> bool:
+        return bool(cls._items())
+
+    def index(cls, value: Room, start: int = 0, stop: int | None = None) -> int:
+        items = cls._items()
+        return items.index(value, start, len(items) if stop is None else stop)
+
+    def count(cls, value: Room) -> int:
+        return cls._items().count(value)
+
+
+Sequence.register(RoomCatalogMeta)
+
+
+class RoomCatalog(metaclass=RoomCatalogMeta):
+    """Ordered, iterable namespace of Room definitions supporting attribute lookup and Sequence operations."""
+
+    def __new__(cls, *args, **kwargs):
+        raise TypeError(f"{cls.__name__} is a room catalog and cannot be instantiated")

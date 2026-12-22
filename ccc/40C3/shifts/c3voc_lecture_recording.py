@@ -1,7 +1,7 @@
 from shifts.plans import EntryShiftPlan
 from voc import Event
 
-from ..congress import Congress40C3
+from ..edition import Congress40C3
 
 
 class C3VocLectureRecording(EntryShiftPlan):
@@ -10,11 +10,8 @@ class C3VocLectureRecording(EntryShiftPlan):
     team = "C3VOC"
     name = "Lecture Recording"
     congress = Congress40C3
-    rooms = Congress40C3.STAGES
+    rooms = Congress40C3.Stages
     schedules_to_fit = (Congress40C3.VOC_SCHEDULE, Congress40C3.SENDEZENTRUM_SCHEDULE)
-
-    # One shift per recordable talk, keeping the talk's title with a plan-scoped GUID.
-    entry_titles = True
 
     def includes(self, event: Event) -> bool:
         # Skip recording opt-outs (JSON: do_not_record, XML: recording/optout).

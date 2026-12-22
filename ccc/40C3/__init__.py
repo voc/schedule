@@ -1,6 +1,6 @@
 """40th Chaos Communication Congress (40C3)."""
 
-from .congress import Congress40C3
-from .rooms import SOS, STAGES, Rooms, SoS, Stages
+from .edition import Congress40C3
+from .rooms import Assemblies, Crews, Rooms, SoS, Stages, Workshop
 
-__all__ = ["SOS", "STAGES", "Congress40C3", "Rooms", "SoS", "Stages"]
+__all__ = ["Assemblies", "Congress40C3", "Crews", "Rooms", "SoS", "Stages", "Workshop"]

@@ -1,9 +1,12 @@
+import re
 from datetime import timedelta
 
 from voc.tools import gen_uuid
 
 from ..plan import ShiftPlan
 from ..shift import Shift
+
+_SUBTITLE_RE = re.compile(r":\s+|\s+[-–—]\s+|[?!]+\s+")
 
 
 class EntryShiftPlan(ShiftPlan):
@@ -25,8 +28,39 @@ class EntryShiftPlan(ShiftPlan):
     # Minimum gap between events that forces a new shift instead of merging.
     break_length = timedelta(minutes=45)
 
-    # Use event title(s) directly as shift name instead of "<plan title> (<day>/<block>/#<n>)".
-    entry_titles = False
+    # Maximum character length for each shortened talk title when merging 2+ talks.
+    title_max_length = 30
+
+    @staticmethod
+    def shorten_title(title: str, max_length: int = 30) -> str:
+        """Shorten a talk title for merged shift names by dropping subtitles and truncating at a word boundary."""
+        text = " ".join(title.split())
+        if not text:
+            return ""
+        head = _SUBTITLE_RE.split(text, maxsplit=1)[0].rstrip(" ,;:-–—.")
+        if not head:
+            head = text
+        if len(head) <= max_length:
+            return head
+        limit = max(1, max_length - 1)
+        kept: list[str] = []
+        length = 0
+        for word in head.split():
+            added = len(word) if not kept else len(word) + 1
+            if length + added > limit:
+                break
+            kept.append(word)
+            length += added
+        prefix = " ".join(kept).rstrip(" ,;:-–—.") if kept else head[:limit].rstrip(" ,;:-–—.")
+        return f"{prefix}…"
+
+    def _group_detail(self, group: list[Shift]) -> str | None:
+        titles = [" ".join(entry.name.split()) for entry in group if entry.name and entry.name.strip()]
+        if not titles:
+            return None
+        if len(titles) == 1:
+            return titles[0]
+        return " + ".join(self.shorten_title(title, self.title_max_length) for title in titles)
 
     @property
     def shifts(self) -> list[Shift]:
@@ -43,10 +77,13 @@ class EntryShiftPlan(ShiftPlan):
                     start = group[0].ts_start - lead
                     end = max(entry.ts_end for entry in group) + lag
 
-                    titles = [entry.name for entry in group if entry.name]
-                    name = " + ".join(titles) if self.entry_titles and titles else None
-                    number = None if name else self._congress().day_number(day)
-                    shifts.append((number, None, self._shift(start, end, room, name=name, source_guid=self._group_guid(group))))
+                    detail = self._group_detail(group)
+                    shifts.append((
+                        self._congress().day_number(day),
+                        None,
+                        self._shift(start, end, room, source_guid=self._group_guid(group)),
+                        detail,
+                    ))
         return self._named(shifts)
 
     def _groups(self, entries: list[Shift]) -> list[list[Shift]]:

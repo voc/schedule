@@ -2,7 +2,7 @@ from datetime import timedelta
 
 from shifts.plans import BreakFocusedShiftPlan
 
-from ..congress import Congress40C3
+from ..edition import Congress40C3
 
 
 class HacCrowdConsulting(BreakFocusedShiftPlan):

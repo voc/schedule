@@ -2,7 +2,7 @@ from datetime import time, timedelta
 
 from shifts.plans import HoursShiftPlan
 
-from ..congress import Congress40C3
+from ..edition import Congress40C3
 
 
 class ShocOffice(HoursShiftPlan):
@@ -12,7 +12,7 @@ class ShocOffice(HoursShiftPlan):
     name = "Office"
     congress = Congress40C3
     # Located in the A4 press centre.
-    rooms = [Congress40C3.Rooms.CRW_A4_PRSZ]
+    rooms = [Congress40C3.Crews.A4_PRSZ]
 
     # Programme days 1–4 with 2h shifts overlapping by 1h for handover.
     hours = {

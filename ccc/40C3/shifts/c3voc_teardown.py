@@ -2,7 +2,7 @@ from datetime import time
 
 from shifts.plans import BlockShiftPlan
 
-from ..congress import Congress40C3
+from ..edition import Congress40C3
 
 
 class C3VocTeardown(BlockShiftPlan):
@@ -12,9 +12,9 @@ class C3VocTeardown(BlockShiftPlan):
     name = "Tear-down"
     congress = Congress40C3
     rooms = [
-        Congress40C3.Rooms.CRW_B7_B71_VOC,
-        Congress40C3.Rooms.CRW_B7_INFO_VOC,
-        *Congress40C3.STAGES,
+        Congress40C3.Crews.B7_B71_VOC,
+        Congress40C3.Crews.B7_INFO_VOC,
+        *Congress40C3.Stages,
     ]
     schedules_to_fit = (Congress40C3.VOC_SCHEDULE, Congress40C3.SENDEZENTRUM_SCHEDULE)
 
@@ -31,4 +31,4 @@ class C3VocTeardown(BlockShiftPlan):
     ]
 
     # Stages wait until their last scheduled event ends before tear-down begins.
-    start_after_programme = Congress40C3.STAGES
+    start_after_programme = Congress40C3.Stages

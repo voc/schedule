@@ -11,7 +11,7 @@ from pkgutil import iter_modules
 from types import ModuleType
 from typing import Protocol
 
-from voc import Event, Room, Schedule
+from voc import Event, Room, RoomCatalogMeta, Schedule
 from voc.schedulexml import ScheduleXML
 from voc.tools import gen_uuid, load_schedule
 
@@ -32,9 +32,8 @@ class ShiftPlan(ABC):
     # Congress class (e.g. Congress40C3) providing event_dates(), day(), day_number(), and DAY_PARTS.
     congress = None
 
-    # Team and optional subteam prefix used in shift titles (e.g. "SHOC/Heralds Herald").
+    # Optional team prefix used in shift titles (e.g. "Heralds").
     team: str | None = None
-    subteam: str | None = None
 
     # Programme boundary offsets: negative shifts start earlier, positive extends end later.
     start_offset = timedelta()
@@ -72,9 +71,10 @@ class ShiftPlan(ABC):
 
     @property
     def title(self) -> str:
-        """Full display title combining team, optional subteam, and plan name."""
-        team = "/".join(filter(None, (self.team, self.subteam)))
-        return " ".join(filter(None, (team, self.name)))
+        """Full display title combining optional team and plan name (deduplicated when equal)."""
+        if self.team and self.name and self.team.casefold() == self.name.casefold():
+            return self.team
+        return " ".join(filter(None, (self.team, self.name)))
 
     @property
     @abstractmethod
@@ -153,7 +153,7 @@ class ShiftPlan(ABC):
 
     def _rooms(self) -> list[Room]:
         rooms = self.rooms
-        if not isinstance(rooms, (list, tuple)):
+        if not isinstance(rooms, (list, tuple, RoomCatalogMeta)):
             raise TypeError(f"{type(self).__name__}.rooms must be a list of rooms")
         return rooms
 
@@ -220,13 +220,24 @@ class ShiftPlan(ABC):
     def _shift(self, start: datetime, end: datetime, room: Room, **fields) -> Shift:
         return Shift.between(start, end, location=room, plan=type(self).__name__, **fields)
 
-    def _shift_name(self, day: int, block: str, rotation: str | None, number: int) -> str:
-        # Format: "<title> (<day>/<block>[:<rotation>]/#<counter>)"
-        # e.g. "SHOC/Heralds Herald (1/Morning/#1)" or "C3VOC A/V Support (1/Morning:B/#2)".
+    def _shift_name(
+        self,
+        day: int,
+        block: str,
+        rotation: str | None,
+        number: int,
+        detail: str | None = None,
+    ) -> str:
+        # Format: "[<detail> ](<plan>/<day>/<block>[:<rotation>]#<counter>)"
+        # e.g. "Opening + card10 (Heralds/1/Morning#1)" or "(C3VocAvSupport/1/Morning:B#2)".
         track = f":{rotation}" if rotation else ""
-        return f"{self.title} ({day}/{block}{track}/#{number})"
+        tag = f"({type(self).__name__}/{day}/{block}{track}#{number})"
+        return f"{detail} {tag}" if detail else tag
 
-    def _named(self, shifts: list[tuple[int | None, str | None, Shift]]) -> list[Shift]:
+    def _named(
+        self,
+        shifts: list[tuple[int | None, str | None, Shift] | tuple[int | None, str | None, Shift, str | None]],
+    ) -> list[Shift]:
         """Assign sequential shift names sorted by start time (preserving room order on ties).
 
         Shifts that already have a name keep it while still consuming their counter slot.
@@ -235,8 +246,12 @@ class ShiftPlan(ABC):
         numbers = {index: number for number, index in enumerate(order, 1)}
 
         named = []
-        for index, (day, rotation, shift) in enumerate(shifts):
-            name = shift.name or self._shift_name(day, self._block(shift.ts_start, shift.ts_end), rotation, numbers[index])
+        for index, item in enumerate(shifts):
+            day, rotation, shift = item[:3]
+            detail = item[3] if len(item) > 3 else None
+            name = shift.name or self._shift_name(
+                day, self._block(shift.ts_start, shift.ts_end), rotation, numbers[index], detail=detail
+            )
             named.append(replace(shift, name=name))
         return named
 
