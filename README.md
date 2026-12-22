@@ -126,7 +126,9 @@ uv sync
 
 ```bash
 mkdir 40C3
-./schedule_40C3.py -t create_block_schedule -t create_buildupteardown_schedule
+./schedule_40C3.py -t create_shift_schedules
+# or selected plan(s), e.g. offline build-up shifts:
+./schedule_40C3.py -t create_shift_schedules --plan C3VocBuildup
 ```
 
 The Orga Assembly schedule (team meetings & workshops) needs the share URL of its spreadsheet in `.env`:

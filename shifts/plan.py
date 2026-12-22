@@ -51,7 +51,7 @@ class ShiftPlan(ABC):
         fit_schedules: Iterable[ScheduleSource] | None = None,
         start_offset: timedelta | None = None,
         end_offset: timedelta | None = None,
-        feeds: dict[str, Schedule | ScheduleXML] | None = None,
+        feeds: dict[str, Schedule | ScheduleXML | BaseException] | None = None,
     ):
         if start_offset is not None:
             self.start_offset = start_offset
@@ -124,14 +124,23 @@ class ShiftPlan(ABC):
         return tuple(sources)
 
     @staticmethod
-    def _schedule_from(source: ScheduleSource, feeds: dict[str, Schedule | ScheduleXML] | None = None) -> Schedule | ScheduleXML:
+    def _schedule_from(
+        source: ScheduleSource,
+        feeds: dict[str, Schedule | ScheduleXML | BaseException] | None = None,
+    ) -> Schedule | ScheduleXML:
         if isinstance(source, (str, Path)):
             if feeds is None:
                 return load_schedule(source)
             key = str(source)
             if key not in feeds:
-                feeds[key] = load_schedule(source)
-            schedule = feeds[key]
+                try:
+                    feeds[key] = load_schedule(source)
+                except Exception as exc:
+                    feeds[key] = exc
+            cached = feeds[key]
+            if isinstance(cached, BaseException):
+                raise cached
+            schedule = cached
         elif isinstance(source, (Schedule, ScheduleXML)):
             schedule = source
         else:

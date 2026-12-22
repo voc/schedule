@@ -197,7 +197,7 @@ def create_orga_assembly_schedule():
     schedule.export("orga-assembly.schedule.json")
 
 
-def create_shift_schedules() -> dict[str, type]:
+def create_shift_schedules(feeds: dict | None = None) -> dict[str, type]:
     """Export shift schedules for all 40C3 shift plans (or those selected via --plan)."""
     plans = load_plans(xc3)
     if options.plans:
@@ -217,49 +217,64 @@ def create_shift_schedules() -> dict[str, type]:
         exports[name] = export_name
 
     # Share a feed cache across plans so each remote schedule URL is fetched once.
-    feeds = {}
+    feeds = {} if feeds is None else dict(feeds)
+    last_error = None
     for name, plan_class in plans.items():
         print(name)
         export_name = exports[name]
-        plan = plan_class(feeds=feeds)
-        shifts = plan.fitted_shifts
-        schedule = shift_schedule(f"{xc3} {plan.title}", shifts)
-        slugs = set()
-        used_ids = set()
-        for shift in shifts:
-            room = shift.location
-            if not room.guid:
-                # Ensure XML and JSON share the same name-derived room GUID.
-                room = room.use(guid=gen_uuid(room.name))
+        tmp_prefix = f".{export_name}.tmp"
+        try:
+            plan = plan_class(feeds=feeds)
+            shifts = plan.fitted_shifts
+            schedule = shift_schedule(f"{xc3} {plan.title}", shifts)
+            slugs = set()
+            used_ids = set()
+            for shift in shifts:
+                room = shift.location
+                if not room.guid:
+                    # Ensure XML and JSON share the same name-derived room GUID.
+                    room = room.use(guid=gen_uuid(room.name))
 
-            title = shift.name or f"{shift.start:%H:%M}-{shift.end:%H:%M}"
-            slug = [xc3.lower(), normalise_string(title)]
-            if not shift.name or not slug[1] or "-".join(slug) in slugs:
-                # Append a GUID prefix when unnamed, non-alphanumeric, or colliding to satisfy XSD slug rules.
-                slug.append(shift.guid[:8])
-            slug = "-".join(filter(None, slug))
-            slugs.add(slug)
+                title = shift.name or f"{shift.start:%H:%M}-{shift.end:%H:%M}"
+                slug = [xc3.lower(), normalise_string(title)]
+                if not shift.name or not slug[1] or "-".join(slug) in slugs:
+                    # Append a GUID prefix when unnamed, non-alphanumeric, or colliding to satisfy XSD slug rules.
+                    slug.append(shift.guid[:8])
+                slug = "-".join(filter(None, slug))
+                slugs.add(slug)
 
-            event_id = get_id(shift.guid, length=6)
-            while event_id in used_ids:
-                event_id += 1
-            used_ids.add(event_id)
+                event_id = get_id(shift.guid, length=6)
+                while event_id in used_ids:
+                    event_id += 1
+                used_ids.add(event_id)
 
-            schedule.add_room(room)
-            schedule.add_event(Event(
-                id=event_id,
-                title=title,
-                slug=slug,
-                start=tz.localize(shift.ts_start),
-                end=tz.localize(shift.ts_end),
-                guid=shift.guid,
-                room=room,
-                type=export_name,
-                # Pass a fresh dict to avoid sharing Event.__init__'s mutable default dict.
-                data={},
-            ))
+                schedule.add_room(room)
+                schedule.add_event(Event(
+                    id=event_id,
+                    title=title,
+                    slug=slug,
+                    start=tz.localize(shift.ts_start),
+                    end=tz.localize(shift.ts_end),
+                    guid=shift.guid,
+                    room=room,
+                    type=export_name,
+                    # Pass a fresh dict to avoid sharing Event.__init__'s mutable default dict.
+                    data={},
+                ))
 
-        schedule.export(export_name)
+            schedule.export(tmp_prefix)
+            for ext in ("json", "xml"):
+                os.replace(f"{tmp_prefix}.schedule.{ext}", f"{export_name}.schedule.{ext}")
+        except Exception as e:
+            for ext in ("json", "xml"):
+                tmp_file = f"{tmp_prefix}.schedule.{ext}"
+                if os.path.exists(tmp_file):
+                    os.unlink(tmp_file)
+            log.error(f" Shift plan {name} failed, keeping previous {export_name} schedule: {e}")
+            last_error = e
+
+    if last_error is not None:
+        raise last_error
     return plans
 
 
@@ -284,11 +299,16 @@ def cron():
     conference = Congress40C3()
     local = conference.local
     # fahrplan = conference.main_cfp.schedule()
-    conference.voc.schedule()
+    voc = conference.voc.schedule()
     try:
         create_orga_assembly_schedule()
     except Exception as e:
         log.error(f"Orga assembly schedule failed: {e}")
+
+    try:
+        create_shift_schedules(feeds={Congress40C3.VOC_SCHEDULE: voc})
+    except Exception as e:
+        log.error(f"Shift schedules failed: {e}")
 
     try:
         everything = conference.hub.schedule()
