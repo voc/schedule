@@ -131,6 +131,11 @@ mkdir 40C3
 ./schedule_40C3.py -t create_shift_schedules --plan C3VocBuildup
 ```
 
+Shift plans are declarative classes under `ccc/40C3/shifts/`: each declares a
+unique identifier of at most 16 characters (or uses its class name), rooms,
+family settings, scoped `filters`, and optional `parts`. Run the shift tests
+with `uv run pytest tests/shifts -q`.
+
 The Orga Assembly schedule (team meetings & workshops) needs the share URL of its spreadsheet in `.env`:
 
 ```bash

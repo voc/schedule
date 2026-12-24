@@ -13,4 +13,5 @@ class ProgrammeShiftPlan(WindowShiftPlan):
 
     def windows(self, room: Room) -> list[tuple[date, datetime, datetime]]:
         bounds = self._bounds(room if self.per_room else None)
-        return [(day, first + self.start_offset, last + self.end_offset) for day, (first, last) in bounds.items()]
+        windows = [(day, first + self.start_offset, last + self.end_offset) for day, (first, last) in bounds.items()]
+        return [*windows, *super().windows(room)]

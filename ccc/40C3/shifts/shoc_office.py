@@ -8,8 +8,7 @@ from ..edition import Congress40C3
 class ShocOffice(HoursShiftPlan):
     """Overlapping 2-hour SHOC office shifts in the A4 press centre on Days 1–4."""
 
-    team = "SHOC"
-    name = "Office"
+    identifier = "SHOC Office"
     congress = Congress40C3
     # Located in the A4 press centre.
     rooms = [Congress40C3.Crews.A4_PRSZ]

@@ -9,6 +9,8 @@ import shifts
 from voc import Event, Logger, Schedule, ScheduleDay
 from voc import tools as voc_tools
 
+from .plan import GenerationContext
+
 if TYPE_CHECKING:
     from .plan import ShiftPlan
     from .shift import Shift
@@ -69,7 +71,8 @@ def export_shift_schedules(
     tz = congress.tz()
     logger = log or Logger(__name__)
 
-    plans = shifts.load_plans(xc3)
+    all_plans = shifts.load_plans(xc3)
+    plans = all_plans
     if selected_plans:
         unknown = set(selected_plans) - plans.keys()
         if unknown:
@@ -88,22 +91,33 @@ def export_shift_schedules(
 
     # Share a feed cache across plans so each remote schedule URL is fetched once.
     shared_feeds = {} if feeds is None else dict(feeds)
+    context = GenerationContext(all_plans, shared_feeds)
     last_error: Exception | None = None
     for name, plan_class in plans.items():
         print(name)
         export_name = exports[name]
         tmp_prefix = f".{export_name}.tmp"
         try:
-            plan = plan_class(feeds=shared_feeds)
-            fitted = plan.fitted_shifts
-            schedule = shift_schedule(congress, f"{xc3} {plan.title}", fitted)
+            fitted = context.shifts(name)
+            while context.warnings:
+                logger.warning(f" {context.warnings.pop(0)}")
+            schedule = shift_schedule(congress, f"{xc3} {plan_class._identifier()}", fitted)
             slugs: set[str] = set()
             used_ids: set[int] = set()
+            rooms_by_name: dict[str, str] = {}
+            rooms_by_guid: dict[str, str] = {}
             for shift in fitted:
-                room = shift.location
-                if not room.guid:
-                    # Ensure XML and JSON share the same name-derived room GUID.
-                    room = room.use(guid=voc_tools.gen_uuid(room.name))
+                # Display names are applied only here; generation used the canonical room.
+                room = shift.location.displayed()
+                if room.name in rooms_by_name and rooms_by_name[room.name] != room.uid:
+                    raise ValueError(f"Shift plan {name} exports two different rooms as {room.name!r}")
+                if room.uid in rooms_by_guid and rooms_by_guid[room.uid] != room.name:
+                    raise ValueError(
+                        f"Shift plan {name} exports room {room.uid} under two names: "
+                        f"{rooms_by_guid[room.uid]!r} and {room.name!r}"
+                    )
+                rooms_by_name[room.name] = room.uid
+                rooms_by_guid[room.uid] = room.name
 
                 title = shift.name or f"{shift.start:%H:%M}-{shift.end:%H:%M}"
                 slug = [xc3.lower(), voc_tools.normalise_string(title)]
@@ -119,18 +133,25 @@ def export_shift_schedules(
                 used_ids.add(event_id)
 
                 schedule.add_room(room)
-                schedule.add_event(Event(
+                event = Event(
                     id=event_id,
                     title=title,
+                    subtitle="",
                     slug=slug_str,
                     start=tz.localize(shift.ts_start),
                     end=tz.localize(shift.ts_end),
                     guid=shift.guid,
                     room=room,
                     type=export_name,
+                    language=None,
+                    persons=[],
+                    links=[],
                     # Pass a fresh dict to avoid sharing Event.__init__'s mutable default dict.
                     data={},
-                ))
+                )
+                # Event.__init__ drops an empty URL; the v1 schema requires the field.
+                event["url"] = ""
+                schedule.add_event(event)
 
             schedule.export(tmp_prefix)
             for ext in ("json", "xml"):

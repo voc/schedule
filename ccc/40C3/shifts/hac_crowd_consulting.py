@@ -3,18 +3,18 @@ from datetime import timedelta
 from shifts.plans import BreakFocusedShiftPlan
 
 from ..edition import Congress40C3
+from . import Halls
 
 
 class HacCrowdConsulting(BreakFocusedShiftPlan):
     """Break-focused crowd consulting shifts for the three largest lecture halls."""
 
-    team = "HAC"
-    name = "Crowd Consulting"
+    identifier = "HAC Consult"
     congress = Congress40C3
     rooms = [
-        Congress40C3.Stages.ACCESS,
-        Congress40C3.Stages.DISTRIBUTE,
-        Congress40C3.Stages.FORK,
+        Halls.ACCESS,
+        Halls.DISTRIBUTE,
+        Halls.FORK,
     ]
     schedules_to_fit = (Congress40C3.VOC_SCHEDULE,)
 

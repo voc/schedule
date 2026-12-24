@@ -8,8 +8,7 @@ from ..edition import Congress40C3
 class C3VocAvSupport(BlockShiftPlan):
     """Staggered A/B rotation A/V support shifts in the C3VOC office clipped to programme bounds."""
 
-    team = "C3VOC"
-    name = "A/V Support"
+    identifier = "VOC A/V Support"
     congress = Congress40C3
     rooms = [Congress40C3.Crews.B7_B71_VOC]
     schedules_to_fit = (Congress40C3.VOC_SCHEDULE, Congress40C3.SENDEZENTRUM_SCHEDULE)

@@ -3,18 +3,18 @@ from datetime import time
 from shifts.plans import BlockShiftPlan
 
 from ..edition import Congress40C3
+from . import Stages
 
 
 class C3VocBuildup(BlockShiftPlan):
     """Pre-congress build-up block shifts on Day -1 and Day 0 across VOC offices and stages."""
 
-    team = "C3VOC"
-    name = "Build-up"
+    identifier = "VOC Build-up"
     congress = Congress40C3
     rooms = [
         Congress40C3.Crews.B7_B71_VOC,
         Congress40C3.Crews.B7_INFO_VOC,
-        *Congress40C3.Stages,
+        *Stages,
     ]
 
     # Two build-up days prior to Day 1 (Day -1 and Day 0).

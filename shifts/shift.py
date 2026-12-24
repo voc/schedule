@@ -64,8 +64,10 @@ class Shift:
 
     @property
     def guid(self) -> str:
-        # Preserve imported/planned source_guid across rescheduling; namespace by generator and plan.
+        # Preserve imported/planned source_guid across rescheduling; namespace by virtual room, generator, and plan.
         guid = self.source_guid or self._generate_guid()
+        if self.location.display_guid and self.location.display_guid != self.location.uid:
+            guid = gen_uuid(f"{guid}:{self.location.display_guid}")
         if self.generator:
             guid = gen_uuid(f"{guid}:{self.generator}")
         if self.plan:
@@ -93,14 +95,12 @@ class Shift:
         )
 
     @staticmethod
-    def fit_schedule(
+    def fit_windows(
         shifts: Iterable["Shift"],
-        schedules: Iterable[Schedule | ScheduleXML],
-        start_offset: timedelta,
-        end_offset: timedelta,
+        windows: Iterable[tuple[datetime, datetime]],
     ) -> list["Shift"]:
-        """Clip shifts to the combined daily programme windows of schedules (expanded by offsets)."""
-        windows = Shift._programme_hours(schedules, start_offset, end_offset)
+        """Clip shifts to the first overlapping window in `windows`."""
+        windows = list(windows)
         fitted = []
         for shift in shifts:
             for opening, closing in windows:
@@ -112,6 +112,16 @@ class Shift:
                 fitted.append(shift.moved(start, end))
                 break
         return fitted
+
+    @staticmethod
+    def fit_schedule(
+        shifts: Iterable["Shift"],
+        schedules: Iterable[Schedule | ScheduleXML],
+        start_offset: timedelta,
+        end_offset: timedelta,
+    ) -> list["Shift"]:
+        """Clip shifts to the combined daily programme windows of schedules (expanded by offsets)."""
+        return Shift.fit_windows(shifts, Shift._programme_hours(schedules, start_offset, end_offset))
 
     @staticmethod
     def _programme_hours(

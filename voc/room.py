@@ -26,6 +26,8 @@ class Room:
     area: int | None = None  # m²
     location: str | Location | None = None  # plain string or a Location object
     parts: tuple['Room', ...] = ()  # rooms this one is combined from, see __add__
+    display_name: str | None = None  # exported name in shift schedules; canonical identity is unchanged
+    display_guid: str | None = None  # exported GUID when display_name does not keep the canonical GUID
 
     _parent: Schedule = None
 
@@ -46,6 +48,17 @@ class Room:
         The original stays untouched; the copy is not attached to any schedule.
         """
         return replace(self, _parent=None, **changes)
+
+    def displayed(self) -> 'Room':
+        """Copy of this room with its display name and GUID applied for export."""
+        if self.display_name is None:
+            return self.use(guid=self.uid)
+        return self.use(
+            name=self.display_name,
+            guid=self.display_guid or self.uid,
+            display_name=None,
+            display_guid=None,
+        )
 
     @property
     def location_name(self) -> str | None:
@@ -132,11 +145,13 @@ class RoomCatalogMeta(type):
         for room in cls._items():
             if not (room.guid or room.name):
                 continue
-            uid = room.uid
+            uid = room.display_guid or room.uid
             prev = by_uid.get(uid)
             if prev is not None and prev is not room:
+                prev_label = prev.display_name or prev.name
+                room_label = room.display_name or room.name
                 raise ValueError(
-                    f"{name} defines duplicate room GUID {uid!r} for {prev.name!r} and {room.name!r}"
+                    f"{name} defines duplicate room GUID {uid!r} for {prev_label!r} and {room_label!r}"
                 )
             by_uid[uid] = room
 

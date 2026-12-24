@@ -8,8 +8,7 @@ from ..edition import Congress40C3
 class MentalistsSpeakerSupport(HoursShiftPlan):
     """Fixed-hour speaker support shifts in the A4 press centre from Day 0 through Day 4."""
 
-    team = "Mentalists"
-    name = "Speaker Support"
+    identifier = "Mentalists"
     congress = Congress40C3
     rooms = [Congress40C3.Crews.A4_PRSZ]
 

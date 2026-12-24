@@ -54,7 +54,7 @@ class BreakFocusedShiftPlan(WindowShiftPlan):
                 start, end = self._bounds_of(stretch)
                 if start < end:
                     windows.append((day, start, end))
-        return windows
+        return [*windows, *super().windows(room)]
 
     def cut(self, room: Room, day: date, start: datetime, end: datetime) -> list[tuple[datetime, datetime]]:
         """Partition one programme stretch into optimal grid-aligned shift spans."""
