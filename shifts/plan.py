@@ -53,7 +53,7 @@ class ShiftPlan(ABC):
     identifier: str | None = None
     _MAX_IDENTIFIER_LENGTH = 16
 
-    # Scoped declarative event filters; see shifts.filters.EventFilter.
+    # Declarative event filters; see shifts.filters.EventFilter.
     filters: Iterable = ()
 
     # Other plan variants whose shifts are named and exported as part of this plan.
@@ -181,14 +181,14 @@ class ShiftPlan(ABC):
         return type(cls.__name__, (cls,), {**settings, "_anonymous": True})
 
     @classmethod
-    def filter(cls, *rules, scopes=None, separate_groups: bool = False) -> type["ShiftPlan"]:
-        """Return an anonymous variant with additional scoped event filters.
+    def filter(cls, *rules, skip=None, separate_groups: bool = False) -> type["ShiftPlan"]:
+        """Return an anonymous variant with additional event filters.
 
         The variant is a new class; the plan this is called on is not changed.
         """
         filters = (
             *normalise_filters(cls.filters),
-            *(as_filter(rule, scopes, separate_groups) for rule in rules),
+            *(as_filter(rule, skip, separate_groups) for rule in rules),
         )
         return cls.having(filters=filters)
 
@@ -365,9 +365,9 @@ class ShiftPlan(ABC):
                         start=start,
                         end=end,
                         event=event,
-                        bounds=not any("bounds" in rule.scopes for rule in matching),
-                        creates_shift=not any("shifts" in rule.scopes for rule in matching),
-                        solo=any("join" in rule.scopes for rule in matching),
+                        bounds=not any("bounds" in rule.skip for rule in matching),
+                        creates_shift=not any("shifts" in rule.skip for rule in matching),
+                        solo=any("merge" in rule.skip for rule in matching),
                         separator=any(rule.separate_groups for rule in matching),
                     )
 

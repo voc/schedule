@@ -8,34 +8,57 @@ from voc import Event
 
 FilterMatch = str | Mapping[str, Any] | Callable[[Event], bool]
 
-_SCOPES = frozenset({"bounds", "shifts", "join"})
+_SKIP_TARGETS = frozenset({"bounds", "shifts", "merge"})
 
 
 @dataclass(frozen=True)
 class EventFilter:
-    """One exclusion rule and the computations it applies to.
+    """One exclusion rule and which computations skip matching events.
 
     A string matches an event GUID, a mapping matches event fields, and a
-    callable receives the event itself. The ``shifts`` scope prevents a direct
-    shift, ``bounds`` removes the event from programme bounds and clipping,
-    and ``join`` gives an Entry event a shift of its own.
+    callable receives the event itself. ``skip`` names one target or a collection
+    of targets: ``"shifts"`` prevents creating a direct shift, ``"bounds"``
+    excludes the event from programme bounds and clipping, and ``"merge"`` gives
+    an Entry event a shift of its own instead of merging it with neighbours.
     """
 
     match: FilterMatch
-    scopes: frozenset[str] = frozenset({"shifts"})
+    skip: str | Iterable[str] = frozenset({"shifts"})
     separate_groups: bool = False
 
     def __post_init__(self) -> None:
-        if isinstance(self.scopes, str):
-            raise TypeError("Filter scopes must be a collection of scope names, not a string")
-        scopes = frozenset(self.scopes)
-        if not scopes or not scopes <= _SCOPES:
-            raise ValueError(f"Unknown filter scopes: {', '.join(sorted(scopes - _SCOPES))}")
-        if self.separate_groups and "shifts" not in scopes:
-            raise ValueError("separate_groups requires the 'shifts' scope")
+        if isinstance(self.skip, str):
+            targets = frozenset({self.skip})
+        elif isinstance(self.skip, Iterable):
+            targets = frozenset(self.skip)
+        else:
+            raise TypeError("Filter skip must be a target name or collection of target names")
+        if not targets:
+            raise ValueError("Filter skip must not be empty")
+        if not all(isinstance(target, str) for target in targets):
+            raise TypeError("Filter skip targets must be strings")
+        if not targets <= _SKIP_TARGETS:
+            raise ValueError(f"Unknown filter skip targets: {', '.join(sorted(targets - _SKIP_TARGETS))}")
+        if self.separate_groups and "shifts" not in targets:
+            raise ValueError("separate_groups requires skipping 'shifts'")
         if not isinstance(self.match, (str, Mapping)) and not callable(self.match):
             raise TypeError("A filter must match by GUID, event fields, or a callable")
-        object.__setattr__(self, "scopes", scopes)
+        object.__setattr__(self, "skip", targets)
+
+    @classmethod
+    def solo(cls, match: FilterMatch) -> "EventFilter":
+        """Give matching Entry events a shift of their own (skip merging with neighbours)."""
+        return cls(match, skip="merge")
+
+    @classmethod
+    def bounds(cls, match: FilterMatch) -> "EventFilter":
+        """Exclude matching events from daily programme bounds and clipping."""
+        return cls(match, skip="bounds")
+
+    @classmethod
+    def exclude(cls, match: FilterMatch, *, separate_groups: bool = False) -> "EventFilter":
+        """Exclude matching events from creating shifts."""
+        return cls(match, skip="shifts", separate_groups=separate_groups)
 
     def matches(self, event: Event) -> bool:
         if isinstance(self.match, str):
@@ -58,15 +81,15 @@ class EventFilter:
         return value == expected
 
 
-def as_filter(value, scopes=None, separate_groups=False) -> EventFilter:
-    """Return `value` as an EventFilter, overriding its scopes when given."""
+def as_filter(value, skip=None, separate_groups: bool = False) -> EventFilter:
+    """Return `value` as an EventFilter, overriding its skip targets when given."""
     if isinstance(value, EventFilter):
         return EventFilter(
             value.match,
-            value.scopes if scopes is None else frozenset(scopes),
+            value.skip if skip is None else skip,
             value.separate_groups or separate_groups,
         )
-    return EventFilter(value, frozenset({"shifts"}) if scopes is None else frozenset(scopes), separate_groups)
+    return EventFilter(value, "shifts" if skip is None else skip, separate_groups)
 
 
 def normalise_filters(values: Iterable) -> tuple[EventFilter, ...]:

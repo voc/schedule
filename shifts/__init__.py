@@ -16,7 +16,7 @@ plan variants are declared in a `parts` tuple; having() and filter() return anon
 variants without mutating the class they are called on.
 
 Each plan declares its congress, unique identifier (at most 16 characters; default: class name),
-rooms, and optional schedules_to_fit and scoped event filters. Shift names look like
+rooms, and optional schedules_to_fit and event filters. Shift names look like
 "Opening + card10 [Heralds#1@1.Morning]" or "VOC Helpdesk#1@1.Morning".
 Use ShiftPlan.load_plans() or load_plans() to discover all concrete plans for an event.
 """
