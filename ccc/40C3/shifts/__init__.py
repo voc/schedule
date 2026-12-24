@@ -1,25 +1,34 @@
 """40C3 shift room decorations and shift plans, one plan class per module."""
 
-from shifts.rooms import hall, located
+from shifts.rooms import display
 from voc import RoomCatalog
 
 from ..edition import Congress40C3
 
 
 class Halls(RoomCatalog):
-    """40C3 main lecture halls with 'Hall <Name> (<location>)' shift display names."""
+    """40C3 main lecture halls with shift-schedule display names."""
 
-    ACCESS = hall(Congress40C3.Stages.ACCESS)
-    DISTRIBUTE = hall(Congress40C3.Stages.DISTRIBUTE)
-    FORK = hall(Congress40C3.Stages.FORK)
-    INSPECT = hall(Congress40C3.Stages.INSPECT)
-    MODIFY = hall(Congress40C3.Stages.MODIFY)
+    ACCESS = display(Congress40C3.Stages.ACCESS, "Hall Access (A4, GF)")
+    DISTRIBUTE = display(Congress40C3.Stages.DISTRIBUTE, "Hall Distribute (B7, GF)")
+    FORK = display(Congress40C3.Stages.FORK, "Hall Fork (B7, GF)")
+    INSPECT = display(Congress40C3.Stages.INSPECT, "Hall Inspect (B4, 1F)")
+    MODIFY = display(Congress40C3.Stages.MODIFY, "Hall Modify (A4, 3F)")
 
 
 class Stages(Halls):
     """All 40C3 VOC stages (main lecture halls + Sendezentrum Bühne) with shift display names."""
 
-    SZB = located(Congress40C3.Stages.SZB)
+    SZB = display(Congress40C3.Stages.SZB, "Sendezentrum Bühne (B4, 1F)")
+
+
+class Crews(RoomCatalog):
+    """40C3 crew rooms with shift-schedule display names."""
+
+    B7_INFO_VOC = display(Congress40C3.Crews.B7_INFO_VOC, "C3VOC Helpdesk (B7, GF)")
+    B7_B71_VOC = display(Congress40C3.Crews.B7_B71_VOC, "C3VOC Office (B7, 1F)")
+    A4_PRSZ = display(Congress40C3.Crews.A4_PRSZ, "Speakers' Desk (A4 Annex, 2F)")
+    E = Congress40C3.Crews.E
 
 
 from .c3voc_av_support import C3VocAvSupport
@@ -39,6 +48,7 @@ from .signal_remote_qa import SignalRemoteQa
 from .stagemanagement import Stagemanagement
 
 __all__ = [
+    "Crews",
     "Halls",
     "Stages",
     "C3VocAvSupport",
