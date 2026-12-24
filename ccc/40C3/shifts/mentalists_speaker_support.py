@@ -3,7 +3,7 @@ from datetime import time, timedelta
 from shifts.plans import HoursShiftPlan
 
 from ..edition import Congress40C3
-from . import Crews
+from . import Rooms
 
 
 class MentalistsSpeakerSupport(HoursShiftPlan):
@@ -11,7 +11,7 @@ class MentalistsSpeakerSupport(HoursShiftPlan):
 
     identifier = "Mentalists"
     congress = Congress40C3
-    rooms = [Crews.A4_PRSZ]
+    rooms = [Rooms.A4_PRSZ]
 
     # Speaker support hours from Day 0 (pre-congress) through Day 4.
     hours = {

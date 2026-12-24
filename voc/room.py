@@ -1,4 +1,4 @@
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, fields, replace
 from typing import Protocol, runtime_checkable
 
@@ -192,6 +192,85 @@ class RoomCatalogMeta(type):
 
     def count(cls, value: Room) -> int:
         return cls._items().count(value)
+
+    @staticmethod
+    def _apply_override(name: str, room: Room, spec: object) -> Room:
+        if isinstance(spec, str):
+            if not spec.strip():
+                raise ValueError(f"Room display name for {name} must not be empty")
+            return room.use(display_name=spec, display_guid=None)
+        if isinstance(spec, Room):
+            return spec if spec._parent is None else spec.use()
+        if isinstance(spec, Mapping):
+            if "display_name" in spec:
+                display_name = spec["display_name"]
+                if display_name is not None and (not isinstance(display_name, str) or not display_name.strip()):
+                    raise ValueError(f"Room display name for {name} must not be empty")
+            return room.use(**spec)
+        if callable(spec) and not isinstance(spec, type):
+            result = spec(room)
+            if not isinstance(result, Room):
+                raise TypeError(f"Room override callable for {name} must return a Room, got {type(result).__name__}")
+            return result if result._parent is None else result.use()
+        raise TypeError(
+            f"Room override for {name} must be a display name, mapping, Room, or callable, got {type(spec).__name__}"
+        )
+
+    def use(cls, **overrides: object) -> type['RoomCatalog']:
+        """Return a derived RoomCatalog with selected rooms replaced or decorated.
+
+        Each keyword names a Room attribute on this catalog (or its base/nested catalogs):
+        - str: sets `display_name` while keeping canonical identity and GUID
+        - Mapping: field overrides forwarded to `Room.use(**spec)`
+        - Room: replacement Room instance
+        - callable: `fn(room) -> Room` decorator applied to the existing Room
+        """
+        if cls is RoomCatalog:
+            raise TypeError("RoomCatalog has no rooms to use")
+
+        memo: dict[type, type] = {}
+        matched: set[str] = set()
+
+        def transform(catalog: type) -> type:
+            if catalog in memo:
+                return memo[catalog]
+
+            new_bases = tuple(
+                transform(base) if (isinstance(base, RoomCatalogMeta) and base is not RoomCatalog) else base
+                for base in catalog.__bases__
+            )
+            changed = new_bases != catalog.__bases__
+            new_ns: dict[str, object] = {}
+            for key, value in catalog.__dict__.items():
+                if key in ("__dict__", "__weakref__"):
+                    continue
+                if isinstance(value, Room):
+                    if key in overrides:
+                        matched.add(key)
+                        value = RoomCatalogMeta._apply_override(key, value, overrides[key])
+                        changed = True
+                    new_ns[key] = value
+                elif isinstance(value, RoomCatalogMeta) and value is not RoomCatalog:
+                    sub = transform(value)
+                    if sub is not value:
+                        changed = True
+                    new_ns[key] = sub
+                else:
+                    new_ns[key] = value
+
+            if not changed and catalog is not cls:
+                memo[catalog] = catalog
+                return catalog
+
+            derived = type(catalog)(catalog.__name__, new_bases, new_ns)
+            memo[catalog] = derived
+            return derived
+
+        result = transform(cls)
+        unknown = sorted(set(overrides) - matched)
+        if unknown:
+            raise TypeError(f"{cls.__name__} has no room {', '.join(unknown)}")
+        return result
 
 
 Sequence.register(RoomCatalogMeta)

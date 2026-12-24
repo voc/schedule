@@ -3,7 +3,7 @@ from datetime import timedelta
 from shifts.plans import ProgrammeShiftPlan
 
 from ..edition import Congress40C3
-from . import Crews
+from . import Rooms
 
 
 class C3VocHelpdesk(ProgrammeShiftPlan):
@@ -11,7 +11,7 @@ class C3VocHelpdesk(ProgrammeShiftPlan):
 
     identifier = "VOC Helpdesk"
     congress = Congress40C3
-    rooms = [Crews.B7_INFO_VOC]
+    rooms = [Rooms.B7_INFO_VOC]
     schedules_to_fit = (Congress40C3.VOC_SCHEDULE, Congress40C3.SENDEZENTRUM_SCHEDULE)
 
     # Share overall daily programme bounds across VOC stages since C3VOC Helpdesk (B7 Information) has no talks of its own.

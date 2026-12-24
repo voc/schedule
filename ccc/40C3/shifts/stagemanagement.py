@@ -3,7 +3,7 @@ from datetime import timedelta
 from shifts.plans import ProgrammeShiftPlan
 
 from ..edition import Congress40C3
-from . import Halls
+from . import Rooms
 
 
 class Stagemanagement(ProgrammeShiftPlan):
@@ -11,7 +11,7 @@ class Stagemanagement(ProgrammeShiftPlan):
 
     identifier = "Stage Mgmt"
     congress = Congress40C3
-    rooms = Halls
+    rooms = Rooms.Halls
     schedules_to_fit = (Congress40C3.VOC_SCHEDULE,)
 
     # Cover each stage from 1 hour before its first event until 1 hour after its last event.

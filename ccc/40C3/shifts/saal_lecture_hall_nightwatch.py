@@ -3,7 +3,7 @@ from datetime import time, timedelta
 from shifts.plans import NightShiftPlan, UntilProgrammeShiftPlan
 
 from ..edition import Congress40C3
-from . import Stages
+from . import Rooms
 
 
 class SaalLectureHallNightwatch(NightShiftPlan):
@@ -11,7 +11,7 @@ class SaalLectureHallNightwatch(NightShiftPlan):
 
     identifier = "🞛 Saal - LH.NW"
     congress = Congress40C3
-    rooms = Stages
+    rooms = Rooms.Stages
     schedules_to_fit = (Congress40C3.VOC_SCHEDULE, Congress40C3.SENDEZENTRUM_SCHEDULE)
     length = timedelta(hours=2)
 

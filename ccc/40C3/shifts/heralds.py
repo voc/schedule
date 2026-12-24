@@ -4,14 +4,14 @@ from shifts.filters import EventFilter
 from shifts.plans import EntryShiftPlan
 
 from ..edition import Congress40C3
-from . import Halls
+from . import Rooms
 
 
 class Heralds(EntryShiftPlan):
     """Paired herald shifts on the five main stages with 45 min lead and 15 min lag."""
 
     congress = Congress40C3
-    rooms = Halls
+    rooms = Rooms.Halls
     schedules_to_fit = (Congress40C3.VOC_SCHEDULE,)
 
     # Pair up to 2 consecutive talks with 45 min lead and 15 min lag.

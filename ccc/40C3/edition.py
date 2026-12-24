@@ -6,7 +6,7 @@ from locations.hmc import HMC
 from voc import GenericConference, PretalxConference
 
 from ..base import Congress
-from .rooms import Assemblies, Crews, Rooms, SoS, Stages, Workshop
+from .rooms import Assemblies, Crews, Halls, Rooms, SoS, Stages, Workshop
 
 
 class Congress40C3(Congress):
@@ -18,6 +18,7 @@ class Congress40C3(Congress):
     VENUE = HMC
 
     Rooms = Rooms
+    Halls = Halls
     Stages = Stages
     SoS = SoS
     Workshop = Workshop

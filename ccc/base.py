@@ -53,6 +53,7 @@ class Congress:
 
     # Room catalogs exposed by the edition (each supports both attribute access and Sequence[Room]).
     Rooms: Sequence[Room] = RoomCatalog
+    Halls: Sequence[Room] = RoomCatalog
     Stages: Sequence[Room] = RoomCatalog
     SoS: Sequence[Room] = RoomCatalog
     Workshop: Sequence[Room] = RoomCatalog

@@ -5,8 +5,8 @@ from voc import Room, RoomCatalog
 
 
 # Room mapping for 40C3, see https://c3voc.de/wiki/events:40c3:start#raum-mapping
-class Stages(RoomCatalog):
-    """Main lecture halls and stages with VOC stream assignments (s1..s6)."""
+class Halls(RoomCatalog):
+    """Main 40C3 lecture halls with VOC stream assignments (s1..s5)."""
 
     ACCESS = Room(
         name="access",
@@ -41,6 +41,11 @@ class Stages(RoomCatalog):
         char="S4",
     )
     MODIFY = HMC.Conference.CHICAGO.use(name="modify", stream="s5", char="S5")
+
+
+class Stages(Halls):
+    """Main lecture halls and stages with VOC stream assignments (s1..s6)."""
+
     SZB = Room(
         name="Sendezentrum Bühne",
         stream="s6",
@@ -51,4 +56,4 @@ class Stages(RoomCatalog):
     )
 
 
-__all__ = ["Stages"]
+__all__ = ["Halls", "Stages"]

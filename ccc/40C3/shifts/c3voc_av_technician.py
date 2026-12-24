@@ -3,7 +3,7 @@ from datetime import timedelta
 from shifts.plans import EntryShiftPlan
 
 from ..edition import Congress40C3
-from . import Stages
+from . import Rooms
 
 
 class C3VocAvTechnician(EntryShiftPlan):
@@ -11,7 +11,7 @@ class C3VocAvTechnician(EntryShiftPlan):
 
     identifier = "VOC A/V Tech"
     congress = Congress40C3
-    rooms = Stages
+    rooms = Rooms.Stages
     schedules_to_fit = (Congress40C3.VOC_SCHEDULE, Congress40C3.SENDEZENTRUM_SCHEDULE)
 
     # Pair up to 2 consecutive talks with 15 min lead/lag; extend first/last shift of each day by 1 hour.
