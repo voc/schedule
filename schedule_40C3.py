@@ -1,40 +1,26 @@
 #!/usr/bin/env -S uv run
 # -*- coding: UTF-8 -*-
 
+from importlib import import_module
 import inspect
 import optparse
 import os
-from datetime import date, datetime, time, timedelta
 
-import requests
 from git import Repo
 
 from ccc import Congress40C3
-from locations.hmc import HMC
-from shifts import Shift, load_plans
-from voc import Event, Logger, Room, Schedule, ScheduleDay
+from shifts.export import export_shift_schedules
+from voc import Logger
 from voc.c3data import C3data
-from voc.spreadsheet import parse_date, parse_time, read_xlsx_rows
-
-# from voc.schedule import set_validator_filter
 from voc.tools import (
     commit_changes_if_something_relevant_changed,
-    gen_code,
-    gen_uuid,
-    get_id,
     git,
-    normalise_string,
     write,
 )
 
+orga_assembly = import_module("ccc.40C3.orga_assembly")
+
 xc3 = Congress40C3.ACRONYM
-
-Stages = Congress40C3.Stages
-STAGES = Congress40C3.STAGES
-SoS = Congress40C3.SoS
-Rooms = Congress40C3.Rooms
-
-tz = Congress40C3.tz()
 local = False
 
 parser = optparse.OptionParser()
@@ -73,194 +59,22 @@ def main():
         print(f"  {name:<36} {doc}".rstrip())
 
 
-def shift_day(index: int, day: date, start: time) -> ScheduleDay:
-    """Return a contiguous 24-hour ScheduleDay starting at `start`."""
-    return Congress40C3.shift_day(index, day, start)
-
-
-def shift_schedule(title: str, shifts: list[Shift]) -> Schedule:
-    """Create an empty Schedule spanning the congress dates and every day a shift starts on."""
-    return Congress40C3.shift_schedule(title, shifts)
-
-
-# Orga Assembly: team meetings & workshops, maintained by the crew sessions team in
-# "crew_sessions/40C3 Teammeetings und Workshops.xlsx" on cloud.cccv.de.
-# Download URL of its read-only share (…/s/<token>/download), set in .env
-ORGA_MEETINGS_XLSX_URL = os.getenv("ORGA_MEETINGS_XLSX_URL")
-
-OTHER_ASSEMBLY_ROOMS = {
-    "Späti x Komona": Rooms.SPAETI,
-}
-
-ORGA_ASSEMBLY_ROOM_MAP = {
-    "Besprechungsraum FO ZG": HMC.Office.EO_BESPRECHUNGSRAUM_FO_ZG,
-    "A4.3": HMC.Meeting.A4_3,
-    "Kopenhagen 3": HMC.Conference.KOPENHAGEN_3,
-    "FOC": Rooms.FOC,
-
-    "Prag": SoS.PRAG,
-    "Shanghai": SoS.SHANGHAI,
-    "St. Petersburg": SoS.PETERSBURG,
-    "SoS Workshop A1.a": SoS.A1a,
-    "SoS Lecture A1.b": SoS.A1b,
-}
-
-
-def find_room(room_name):
-    mapped_room = ORGA_ASSEMBLY_ROOM_MAP.get(room_name)
-    if mapped_room:
-        return (mapped_room, 'orga')
-
-    mapped_room = OTHER_ASSEMBLY_ROOMS.get(room_name)
-    if mapped_room:
-        return (mapped_room, 'other')
-
-    if isinstance(room_name, str):
-        for stage in STAGES:
-            if stage.name.casefold() == room_name.strip().casefold():
-                return (stage, 'ccc')
-
-    log.warning(f" Room {room_name!r} not found in any mapping or stages, creating a (temporary) new room")
-    return (Room(name=room_name, guid=gen_uuid(f"{xc3}-orga-room-{room_name}")), 'temp')
-
-
-# spreadsheet "Sprache" values used as event language
-ORGA_ASSEMBLY_LANGUAGES = {"de", "en", "de/en", "en/de"}
-
-
 def create_orga_assembly_schedule():
     """Orga Assembly schedule (team meetings & workshops) from the crew sessions xlsx."""
-    if not ORGA_MEETINGS_XLSX_URL:
-        log.warning(" ORGA_MEETINGS_XLSX_URL not set, skipping orga assembly schedule")
-        return
-    r = requests.get(ORGA_MEETINGS_XLSX_URL, timeout=30)
-    r.raise_for_status()
-    rows = read_xlsx_rows(r.content)
-
-    schedule = Schedule.from_template(
-        f"{xc3} Orga Assembly", xc3, Congress40C3.YEAR, 12, 25, days_count=6, tz=tz.zone
-    )  # Tag -1 to Tag 4
-    rooms = dict(ORGA_ASSEMBLY_ROOM_MAP)
-    schedule.add_rooms(list(rooms.values()))
-
-    for row in rows:
-        try:
-            start = tz.localize(datetime.combine(parse_date(row["Datum"]), parse_time(row["Uhrzeit"])))
-            duration = int(float(row["Dauer (min)"]))
-        except (KeyError, ValueError) as e:
-            log.warning(f" Skipping orga assembly row {row}: {e!r}")
-            continue
-
-        title = row.get("Titel")
-        if not title or not any(c.isalnum() for c in title):
-            # also placeholders like '???', which would yield an empty slug
-            log.warning(f" Skipping orga assembly row without title: {row}")
-            continue
-
-        if row.get("HUB-Link"):
-            # already a self-organized session on the hub, so it is in the merged schedule anyway
-            log.info(f" Skipping orga assembly row with hub link: {title}")
-            continue
-
-        room_name = row.get("Raum") or "TBA"
-        room = None
-        if room_name not in rooms:
-            room, assembly = find_room(room_name)
-            rooms[room_name] = room
-            # add_event() only creates the room on the day, the conference room list needs add_room()
-            if assembly == 'orga':
-                schedule.add_room(room)
-        else:
-            room = rooms[room_name]
-
-        language = (row.get("Sprache") or "").strip().lower().replace("/", ", ") or None
-        if language and language not in ORGA_ASSEMBLY_LANGUAGES:
-            log.warning(f" Ignoring unknown language {language!r} of orga assembly event {title!r}")
-            language = None
-
-        guid = row.get("GUID") or gen_uuid(f"{xc3}-orga-{start.isoformat()}-{room_name}-{title}")
-        schedule.add_event(Event(
-            type="meeting",
-            guid=guid,
-            code=gen_code(guid),
-            title=title,
-            start=start,
-            end=start + timedelta(minutes=duration),
-            room=room,
-            track=row.get("Team") or None,
-            assembly=row.get("Assembly") or None,
-            language=language,
-            data={},
-        ), {'slug_dashes': True})
-
-    schedule.print_stats()
-    schedule.export("orga-assembly.schedule.json")
+    orga_assembly.create_orga_assembly_schedule(log=log)
 
 
-def create_shift_schedules() -> dict[str, type]:
+def create_shift_schedules(feeds: dict | None = None) -> dict[str, type]:
     """Export shift schedules for all 40C3 shift plans (or those selected via --plan)."""
-    plans = load_plans(xc3)
-    if options.plans:
-        unknown = set(options.plans) - plans.keys()
-        if unknown:
-            available = ", ".join(sorted(plans)) or "(none)"
-            parser.error(f"Unknown shift plans: {', '.join(sorted(unknown))}. Available: {available}")
-        plans = {name: plans[name] for name in options.plans}
-
-    # Use the plan's module name as export filename prefix and event type (like "block" in 39C3).
-    exports = {}
-    for name, plan in plans.items():
-        export_name = plan.__module__.rsplit(".", 1)[-1]
-        if export_name in exports.values():
-            other = next(plan_name for plan_name in exports if exports[plan_name] == export_name)
-            raise ValueError(f"Shift plans {other} and {name} would both be exported as {export_name}")
-        exports[name] = export_name
-
-    # Share a feed cache across plans so each remote schedule URL is fetched once.
-    feeds = {}
-    for name, plan_class in plans.items():
-        print(name)
-        export_name = exports[name]
-        plan = plan_class(feeds=feeds)
-        shifts = plan.fitted_shifts
-        schedule = shift_schedule(f"{xc3} {plan.title}", shifts)
-        slugs = set()
-        used_ids = set()
-        for shift in shifts:
-            room = shift.location
-            if not room.guid:
-                # Ensure XML and JSON share the same name-derived room GUID.
-                room = room.use(guid=gen_uuid(room.name))
-
-            title = shift.name or f"{shift.start:%H:%M}-{shift.end:%H:%M}"
-            slug = [xc3.lower(), normalise_string(title)]
-            if not shift.name or not slug[1] or "-".join(slug) in slugs:
-                # Append a GUID prefix when unnamed, non-alphanumeric, or colliding to satisfy XSD slug rules.
-                slug.append(shift.guid[:8])
-            slug = "-".join(filter(None, slug))
-            slugs.add(slug)
-
-            event_id = get_id(shift.guid, length=6)
-            while event_id in used_ids:
-                event_id += 1
-            used_ids.add(event_id)
-
-            schedule.add_room(room)
-            schedule.add_event(Event(
-                id=event_id,
-                title=title,
-                slug=slug,
-                start=tz.localize(shift.ts_start),
-                end=tz.localize(shift.ts_end),
-                guid=shift.guid,
-                room=room,
-                type=export_name,
-                # Pass a fresh dict to avoid sharing Event.__init__'s mutable default dict.
-                data={},
-            ))
-
-        schedule.export(export_name)
-    return plans
+    try:
+        return export_shift_schedules(
+            Congress40C3,
+            selected_plans=options.plans,
+            feeds=feeds,
+            log=log,
+        )
+    except LookupError as e:
+        parser.error(str(e))
 
 
 def available_tasks():
@@ -284,31 +98,27 @@ def cron():
     conference = Congress40C3()
     local = conference.local
     # fahrplan = conference.main_cfp.schedule()
-    conference.voc.schedule()
+    voc = conference.voc.schedule()
     try:
         create_orga_assembly_schedule()
     except Exception as e:
         log.error(f"Orga assembly schedule failed: {e}")
 
     try:
-        everything = conference.hub.schedule()
+        create_shift_schedules(feeds={Congress40C3.VOC_SCHEDULE: voc})
+    except Exception as e:
+        log.error(f"Shift schedules failed: {e}")
 
-        '''
-        print(f"\n== Main programme (= fahrplan) \n")
-        conference.schedule_stats(fahrplan)
-        '''
+    try:
+        everything = conference.hub.schedule()
 
         # to get proper a state, we first have to remove all event files from the previous run
         if not local or options.git:
             git("rm events/*  >/dev/null")
         os.makedirs("events", exist_ok=True)
 
-        # fahrplan.foreach_event(lambda e: e.export("events/", "-origin"))
-        # everything.foreach_event(lambda e: e.export("events/", "-hub"))
-
         write("\nExporting... ")
 
-        # set_validator_filter('strange')
         everything.export("everything")
 
         print("\nDone")

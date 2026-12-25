@@ -2,7 +2,7 @@ import inspect
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Iterator
 from copy import deepcopy
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from functools import cached_property
 from importlib import import_module
@@ -11,10 +11,11 @@ from pkgutil import iter_modules
 from types import ModuleType
 from typing import Protocol
 
-from voc import Event, Room, Schedule
+from voc import Event, Room, RoomCatalogMeta, Schedule
 from voc.schedulexml import ScheduleXML
-from voc.tools import gen_uuid, load_schedule
+from voc.tools import gen_uuid, load_schedule, same_room
 
+from .filters import EventFilter, as_filter, normalise_filters
 from .shift import Shift
 
 
@@ -26,19 +27,47 @@ class ScheduleProvider(Protocol):
 type ScheduleSource = str | Path | Schedule | ScheduleXML | ScheduleProvider
 
 
+class CyclicDependencyError(ValueError):
+    """Raised when shift plans form a circular dependency."""
+
+
+@dataclass(frozen=True)
+class _ProgrammeEntry:
+    day: date
+    start: datetime
+    end: datetime
+    event: Event
+    bounds: bool
+    creates_shift: bool
+    solo: bool
+    separator: bool
+
+
 class ShiftPlan(ABC):
     """Base class for shift plans generating Shift lists from conference schedules."""
 
     # Congress class (e.g. Congress40C3) providing event_dates(), day(), day_number(), and DAY_PARTS.
     congress = None
 
-    # Team and optional subteam prefix used in shift titles (e.g. "SHOC/Heralds Herald").
-    team: str | None = None
-    subteam: str | None = None
+    # Unique <=16-char label used in shift tags and exported schedule titles; defaults to the class name.
+    identifier: str | None = None
+    _MAX_IDENTIFIER_LENGTH = 16
+
+    # Declarative event filters; see shifts.filters.EventFilter.
+    filters: Iterable = ()
+
+    # Other plan variants whose shifts are named and exported as part of this plan.
+    parts: tuple[type["ShiftPlan"], ...] = ()
+
+    # Whether an exported plan may validly contain no shifts.
+    allow_empty = False
 
     # Programme boundary offsets: negative shifts start earlier, positive extends end later.
     start_offset = timedelta()
     end_offset = timedelta()
+
+    # Settings a part takes from the plan it belongs to unless it declares its own.
+    _SHARED = ("congress", "rooms", "schedules_to_fit")
 
     # Whether fitted_shifts clips shifts to the daily bounds of fit_schedules.
     # Programme-driven plan subclasses disable this because they derive shifts directly from events.
@@ -51,8 +80,13 @@ class ShiftPlan(ABC):
         fit_schedules: Iterable[ScheduleSource] | None = None,
         start_offset: timedelta | None = None,
         end_offset: timedelta | None = None,
-        feeds: dict[str, Schedule | ScheduleXML] | None = None,
+        feeds: dict[str, Schedule | ScheduleXML | BaseException] | None = None,
+        context: "GenerationContext | None" = None,
     ):
+        if self.identifier is not None and not self._valid_identifier(self.identifier):
+            raise TypeError(
+                f"{type(self).__name__}.identifier must be a printable string of at most {self._MAX_IDENTIFIER_LENGTH} characters"
+            )
         if start_offset is not None:
             self.start_offset = start_offset
         if end_offset is not None:
@@ -60,31 +94,152 @@ class ShiftPlan(ABC):
         self._fit_sources = None if fit_schedules is None else self._sources(fit_schedules)
         # Shared URL/path cache so multiple plans load each remote feed only once.
         self._feeds = feeds
+        self._context = context
+        self._own_context: GenerationContext | None = None
+        self._normalised_filters: tuple[EventFilter, ...] | None = None
         self._room_entries: dict[tuple[str | None, str | None], dict[date, list[Shift]]] = {}
+        self._shift_entry_cache: dict[tuple[str | None, str | None], dict[date, list[_ProgrammeEntry]]] = {}
 
         self.schedule: Schedule | ScheduleXML | None = None
         if source is not None:
             self._load_schedule(source)
 
-    @property
-    def name(self) -> str:
-        return type(self).__name__
+    @classmethod
+    def _identifier(cls) -> str:
+        return cls.__name__ if cls.identifier is None else cls.identifier
 
-    @property
-    def title(self) -> str:
-        """Full display title combining team, optional subteam, and plan name."""
-        team = "/".join(filter(None, (self.team, self.subteam)))
-        return " ".join(filter(None, (team, self.name)))
+    @staticmethod
+    def _valid_identifier(identifier: object) -> bool:
+        if not isinstance(identifier, str):
+            return False
+        return all((
+            1 <= len(identifier) <= ShiftPlan._MAX_IDENTIFIER_LENGTH,
+            identifier == identifier.strip(),
+            identifier.isprintable(),
+            not any(ch in "#@[]" for ch in identifier),
+        ))
+
+    @staticmethod
+    def _is_method_like(value) -> bool:
+        return any((
+            inspect.isfunction(value),
+            inspect.ismethoddescriptor(value),
+            isinstance(value, (classmethod, staticmethod)),
+            callable(value) and not isinstance(value, type),
+        ))
+
+    @staticmethod
+    def _settings_from(classes: Iterable[type]) -> frozenset[str]:
+        settings = set()
+        for klass in classes:
+            if klass in (object, ABC):
+                continue
+            for name, value in vars(klass).items():
+                if name.startswith("_"):
+                    continue
+                if isinstance(value, (property, cached_property)):
+                    if name in ("rooms", "schedules_to_fit"):
+                        settings.add(name)
+                elif not ShiftPlan._is_method_like(value):
+                    settings.add(name)
+        return frozenset(settings)
+
+    @staticmethod
+    def _declares(plan: type["ShiftPlan"], name: str) -> bool:
+        return any(name in klass.__dict__ for klass in plan.__mro__ if klass not in (ShiftPlan, ABC, object))
+
+    @classmethod
+    def _declared_settings(cls) -> frozenset[str]:
+        return cls._settings_from(cls.__mro__)
 
     @property
     @abstractmethod
     def rooms(self) -> list[Room]:
         ...
 
+    @classmethod
+    def having(cls, **settings) -> type["ShiftPlan"]:
+        """Return an anonymous variant of this plan with the given declarative settings.
+
+        NightShiftPlan.having(length=timedelta(hours=2)) is a nameless NightShiftPlan subclass.
+        It is not discovered by load_plans(), so it is only exported as part of a plan's parts.
+        """
+        unknown = sorted(name for name in settings if name not in cls._declared_settings())
+        if unknown:
+            raise TypeError(f"{cls.__name__} has no setting {', '.join(unknown)}")
+        if "identifier" in settings and settings["identifier"] is not None:
+            if not cls._valid_identifier(settings["identifier"]):
+                raise TypeError(
+                    f"{cls.__name__}.identifier must be a printable string of at most {cls._MAX_IDENTIFIER_LENGTH} characters"
+                )
+        if "filters" in settings:
+            settings["filters"] = normalise_filters(settings["filters"])
+        if "parts" in settings:
+            parts = settings["parts"]
+            if not isinstance(parts, tuple) or not all(isinstance(part, type) and issubclass(part, ShiftPlan) for part in parts):
+                raise TypeError(f"{cls.__name__}.parts must be a tuple of ShiftPlan classes")
+        return type(cls.__name__, (cls,), {**settings, "_anonymous": True})
+
+    @classmethod
+    def filter(cls, *rules, skip=None, separate_groups: bool = False) -> type["ShiftPlan"]:
+        """Return an anonymous variant with additional event filters.
+
+        The variant is a new class; the plan this is called on is not changed.
+        """
+        filters = (
+            *normalise_filters(cls.filters),
+            *(as_filter(rule, skip, separate_groups) for rule in rules),
+        )
+        return cls.having(filters=filters)
+
+    @cached_property
+    def _part_instances(self) -> list["ShiftPlan"]:
+        owner = type(self)
+        parts = []
+        for plan in owner.parts:
+            shared = {
+                name: getattr(owner, name)
+                for name in self._SHARED
+                if not self._declares(plan, name)
+            }
+            # Named like its owner, so shifts keep the owner's legacy GUID namespace.
+            part = type(owner.__name__, (plan,), shared)
+            fit_schedules = None if self._declares(plan, "schedules_to_fit") else self._fit_sources
+            parts.append(part(fit_schedules=fit_schedules, feeds=self._feeds, context=self._context))
+        return parts
+
     @property
-    @abstractmethod
+    def _generation_context(self) -> "GenerationContext":
+        if self._context is not None:
+            return self._context
+        if self._own_context is None:
+            congress = self._congress()
+            self._own_context = GenerationContext(
+                ShiftPlan.load_plans(congress._acronym()),
+                {} if self._feeds is None else self._feeds,
+            )
+        return self._own_context
+
+    def _owned(self) -> list[tuple["ShiftPlan", tuple]]:
+        """Return this plan's unnamed shifts and those of its parts, each with the plan that made it."""
+        owned = [(self, item) for item in self._planned()]
+        for part in self._part_instances:
+            owned.extend(part._owned())
+        return owned
+
+    @property
     def shifts(self) -> list[Shift]:
-        ...
+        owned = self._owned()
+        return self._named([item for _, item in owned], owners=[owner for owner, _ in owned])
+
+    def _planned(self) -> list[tuple]:
+        """Return the unnamed (day_number, rotation, Shift[, detail]) tuples behind `shifts`.
+
+        Each reusable plan family returns its own shifts followed by super()._planned(). A concrete
+        plan inherits one family and declares any additional variants in `parts`, so all of its
+        shifts are named with one counter while each part keeps its own settings and filters.
+        """
+        return []
 
     @property
     def schedules_to_fit(self) -> Iterable[ScheduleSource]:
@@ -102,15 +257,32 @@ class ShiftPlan(ABC):
         if not isinstance(shifts, list):
             raise TypeError(f"{type(self).__name__}.shifts must be a property that returns a list of shifts")
         plan = type(self).__name__
-        return [replace(shift, plan=plan) for shift in self._fit(shifts)]
+        fitted = [replace(shift, plan=plan) for shift in self._fit(shifts)]
+        known: dict[str, Shift] = {}
+        for shift in fitted:
+            if shift.guid in known:
+                raise ValueError(
+                    f"{type(self).__name__} has two shifts with the same identity in {shift.location.displayed().name}: "
+                    f"{known[shift.guid].ts_start} and {shift.ts_start}"
+                )
+            known[shift.guid] = shift
+        if not fitted and not self.allow_empty:
+            raise ValueError(f"{type(self).__name__} has no shifts")
+        return fitted
+
+    def _fit_windows(self) -> list[tuple[datetime, datetime]]:
+        return sorted(
+            (first + self.start_offset, last + self.end_offset)
+            for first, last in self._bounds().values()
+        )
 
     def _fit(self, shifts: list[Shift]) -> list[Shift]:
-        if not self.fit_to_programme:
+        # Parts fit their own shifts; clipping them again would drop those outside the programme.
+        if not self.fit_to_programme or self.parts:
             return shifts
-        schedules = self.fit_schedules
-        if not schedules:
+        if not self.fit_schedules:
             return shifts
-        return Shift.fit_schedule(shifts, schedules, self.start_offset, self.end_offset)
+        return Shift.fit_windows(shifts, self._fit_windows())
 
     def _load_schedule(self, source: ScheduleSource) -> Schedule | ScheduleXML:
         self.schedule = self._schedule_from(source)
@@ -124,14 +296,23 @@ class ShiftPlan(ABC):
         return tuple(sources)
 
     @staticmethod
-    def _schedule_from(source: ScheduleSource, feeds: dict[str, Schedule | ScheduleXML] | None = None) -> Schedule | ScheduleXML:
+    def _schedule_from(
+        source: ScheduleSource,
+        feeds: dict[str, Schedule | ScheduleXML | BaseException] | None = None,
+    ) -> Schedule | ScheduleXML:
         if isinstance(source, (str, Path)):
             if feeds is None:
                 return load_schedule(source)
             key = str(source)
             if key not in feeds:
-                feeds[key] = load_schedule(source)
-            schedule = feeds[key]
+                try:
+                    feeds[key] = load_schedule(source)
+                except Exception as exc:
+                    feeds[key] = exc
+            cached = feeds[key]
+            if isinstance(cached, BaseException):
+                raise cached
+            schedule = cached
         elif isinstance(source, (Schedule, ScheduleXML)):
             schedule = source
         else:
@@ -144,7 +325,7 @@ class ShiftPlan(ABC):
 
     def _rooms(self) -> list[Room]:
         rooms = self.rooms
-        if not isinstance(rooms, (list, tuple)):
+        if not isinstance(rooms, (list, tuple, RoomCatalogMeta)):
             raise TypeError(f"{type(self).__name__}.rooms must be a list of rooms")
         return rooms
 
@@ -159,20 +340,14 @@ class ShiftPlan(ABC):
             raise TypeError(f"{type(self).__name__} needs its congress, for example congress = Congress40C3")
         return self.congress
 
-    def includes(self, event: Event) -> bool:
-        """Filter predicate for schedule events read by _events()/_entries()/_bounds().
+    def _filter_rules(self) -> tuple[EventFilter, ...]:
+        if self._normalised_filters is None:
+            self._normalised_filters = normalise_filters(self.filters)
+        return self._normalised_filters
 
-        Override in subclasses to exclude events (e.g. do_not_record). Does not affect
-        programme window clipping when fit_to_programme is enabled.
-        """
-        return True
-
-    def _events(self, room: Room | None = None) -> Iterator[tuple[date, datetime, datetime, Event]]:
-        """Yield included events across fit_schedules with their schedule day and local start/end times.
-
-        Deduplicates events by GUID across feeds so an event present in both the hub
-        schedule and a sub-conference feed is only yielded once.
-        """
+    def _programme_entries(self, room: Room | None = None) -> Iterator[_ProgrammeEntry]:
+        """Yield deduplicated programme events with their filter classification."""
+        rules = self._filter_rules()
         seen_guids: set[str] = set()
         for schedule in self._programme():
             zone = schedule.conference_zone()
@@ -183,25 +358,68 @@ class ShiftPlan(ABC):
                         if guid in seen_guids:
                             continue
                         seen_guids.add(guid)
-                    if self.includes(event):
-                        start, end = event.local_times(zone)
-                        yield day, start, end, event
+                    matching = [rule for rule in rules if rule.matches(event)]
+                    start, end = event.local_times(zone)
+                    yield _ProgrammeEntry(
+                        day=day,
+                        start=start,
+                        end=end,
+                        event=event,
+                        bounds=not any("bounds" in rule.skip for rule in matching),
+                        creates_shift=not any("shifts" in rule.skip for rule in matching),
+                        solo=any("merge" in rule.skip for rule in matching),
+                        separator=any(rule.separate_groups for rule in matching),
+                    )
+
+    def _events(
+        self,
+        room: Room | None = None,
+        *,
+        scope: str = "bounds",
+    ) -> Iterator[tuple[date, datetime, datetime, Event]]:
+        """Yield events in one filter scope with their schedule day and local start/end times."""
+        if scope not in ("bounds", "shifts"):
+            raise ValueError(f"Unknown event scope: {scope}")
+        for entry in self._programme_entries(room):
+            included = entry.bounds if scope == "bounds" else entry.creates_shift
+            if included:
+                yield entry.day, entry.start, entry.end, entry.event
 
     def _entries(self, room: Room) -> dict[date, list[Shift]]:
-        """Return included events for a room as Shift objects, grouped by schedule day and sorted by start."""
+        """Return bounds events for a room as Shift objects, grouped by schedule day and sorted by start."""
         key = (room.guid, room.name)
         if key not in self._room_entries:
             days: dict[date, list[Shift]] = {}
-            for day, start, end, event in self._events(room):
-                # Skip zero-length or >= 24h events.
-                if timedelta() < end - start < timedelta(days=1):
-                    entry = Shift.between(start, end, location=room, name=event.get("title"), source_guid=event.get("guid"))
-                    days.setdefault(day, []).append(entry)
+            for entry in self._programme_entries(room):
+                # Skip events outside this scope and zero-length or >= 24h events.
+                if entry.bounds and timedelta() < entry.end - entry.start < timedelta(days=1):
+                    shift = Shift.between(
+                        entry.start,
+                        entry.end,
+                        location=room,
+                        name=entry.event.get("title"),
+                        source_guid=entry.event.get("guid"),
+                    )
+                    days.setdefault(entry.day, []).append(shift)
             self._room_entries[key] = {day: sorted(days[day], key=lambda entry: entry.ts_start) for day in sorted(days)}
         return self._room_entries[key]
 
+    def _shift_entries(self, room: Room) -> dict[date, list[_ProgrammeEntry]]:
+        """Return shift-creating events and declared separators for Entry grouping."""
+        key = (room.guid, room.name)
+        if key not in self._shift_entry_cache:
+            days: dict[date, list[_ProgrammeEntry]] = {}
+            for entry in self._programme_entries(room):
+                separator = entry.separator and not entry.creates_shift
+                if (entry.creates_shift or separator) and timedelta() < entry.end - entry.start < timedelta(days=1):
+                    days.setdefault(entry.day, []).append(
+                        replace(entry, solo=entry.creates_shift and entry.solo, separator=separator)
+                    )
+            self._shift_entry_cache[key] = {day: sorted(days[day], key=lambda item: item.start) for day in sorted(days)}
+        return self._shift_entry_cache[key]
+
     def _bounds(self, room: Room | None = None) -> dict[date, tuple[datetime, datetime]]:
-        """Return per-day (earliest start, latest end) across included events for one room or all rooms."""
+        """Return per-day (earliest start, latest end) across bounds events for one room or all rooms."""
         bounds: dict[date, tuple[datetime, datetime]] = {}
         for day, start, end, _ in self._events(room):
             first, last = bounds.get(day, (start, end))
@@ -211,23 +429,41 @@ class ShiftPlan(ABC):
     def _shift(self, start: datetime, end: datetime, room: Room, **fields) -> Shift:
         return Shift.between(start, end, location=room, plan=type(self).__name__, **fields)
 
-    def _shift_name(self, day: int, block: str, rotation: str | None, number: int) -> str:
-        # Format: "<title> (<day>/<block>[:<rotation>]/#<counter>)"
-        # e.g. "SHOC/Heralds Herald (1/Morning/#1)" or "C3VOC A/V Support (1/Morning:B/#2)".
+    def _shift_name(
+        self,
+        day: int,
+        block: str,
+        rotation: str | None,
+        number: int,
+        detail: str | None = None,
+    ) -> str:
+        # Format: "<detail> [<identifier>#<counter>@<day>.<block>[:<rotation>]]" when detail is present,
+        # otherwise "<identifier>#<counter>@<day>.<block>[:<rotation>]".
         track = f":{rotation}" if rotation else ""
-        return f"{self.title} ({day}/{block}{track}/#{number})"
+        tag = f"{type(self)._identifier()}#{number}@{day}.{block}{track}"
+        return f"{detail} [{tag}]" if detail else tag
 
-    def _named(self, shifts: list[tuple[int | None, str | None, Shift]]) -> list[Shift]:
+    def _named(
+        self,
+        shifts: list[tuple[int | None, str | None, Shift] | tuple[int | None, str | None, Shift, str | None]],
+        owners: list["ShiftPlan"] | None = None,
+    ) -> list[Shift]:
         """Assign sequential shift names sorted by start time (preserving room order on ties).
 
         Shifts that already have a name keep it while still consuming their counter slot.
+        `owners` optionally names, per shift, the plan whose _block() picks the day-part label.
         """
         order = sorted(range(len(shifts)), key=lambda index: shifts[index][2].ts_start)
         numbers = {index: number for number, index in enumerate(order, 1)}
 
         named = []
-        for index, (day, rotation, shift) in enumerate(shifts):
-            name = shift.name or self._shift_name(day, self._block(shift.ts_start, shift.ts_end), rotation, numbers[index])
+        for index, item in enumerate(shifts):
+            day, rotation, shift = item[:3]
+            detail = item[3] if len(item) > 3 else None
+            owner = owners[index] if owners else self
+            name = shift.name or self._shift_name(
+                day, owner._block(shift.ts_start, shift.ts_end), rotation, numbers[index], detail=detail
+            )
             named.append(replace(shift, name=name))
         return named
 
@@ -240,22 +476,42 @@ class ShiftPlan(ABC):
         """Stable GUID for a positional shift slot on a room/day so shifts keep IDs if times move."""
         return gen_uuid(f"shift:{day}:{slot}:{room.guid or gen_uuid(room.name)}")
 
-    def _shift_from_event(self, event: Event, location: Room, *, append_generator: bool = False) -> Shift:
-        zone = self.schedule.conference_zone() if self.schedule is not None else None
-        start, end = event.local_times(zone)
-        generator = None
-        if append_generator:
-            if self.schedule is None:
-                raise ValueError("Load a schedule before requesting its generator")
-            generator = self.schedule.generator_name()
-        return Shift(
-            date=start.date(),
-            start=start.time(),
-            end=end.time(),
-            location=location,
-            source_guid=event.get("guid"),
-            generator=generator,
-        )
+    @classmethod
+    def _validate_plan(cls, plan: type["ShiftPlan"], event: str) -> None:
+        identifier = plan._identifier()
+        if not cls._valid_identifier(identifier):
+            raise TypeError(
+                f"Shift plan {plan.__name__} in {plan.__module__} needs a printable identifier "
+                f"of at most {cls._MAX_IDENTIFIER_LENGTH} characters (without leading/trailing spaces or #, @, [, ])"
+            )
+        local = f"ccc.{event}.shifts"
+
+        def validate_tree(target: type["ShiftPlan"]) -> None:
+            if not isinstance(target.parts, tuple) or not all(
+                isinstance(part, type) and issubclass(part, ShiftPlan) for part in target.parts
+            ):
+                raise TypeError(f"Shift plan {target.__name__} in {target.__module__}.parts must be a tuple of ShiftPlan classes")
+            normalise_filters(target.filters)
+            if getattr(target, "keep_guid", False) and getattr(target, "merge", 1) != 1:
+                raise ValueError(
+                    f"Shift plan {target.__name__} in {target.__module__} cannot set keep_guid=True with merge={target.merge}"
+                )
+
+            allowed = cls._settings_from(k for k in target.__mro__ if not k.__module__.startswith(local))
+            for klass in target.__mro__:
+                if not klass.__module__.startswith(local):
+                    continue
+                for name, value in vars(klass).items():
+                    if name.startswith("__") or name in ("_abc_impl", "_anonymous"):
+                        continue
+                    if isinstance(value, (property, cached_property)) or cls._is_method_like(value):
+                        raise TypeError(f"Shift plan {klass.__name__} in {klass.__module__} must be fully declarative; remove {name}()")
+                    if name not in allowed:
+                        raise TypeError(f"Shift plan {klass.__name__} in {klass.__module__} has no setting {name}")
+            for part in target.parts:
+                validate_tree(part)
+
+        validate_tree(plan)
 
     @staticmethod
     def _plan_modules(event: str) -> Iterator[ModuleType]:
@@ -292,4 +548,107 @@ class ShiftPlan(ABC):
             if not any(issubclass(other, plan) for other in [*plans.values(), *abstract] if other is not plan):
                 missing = ", ".join(sorted(plan.__abstractmethods__))
                 raise TypeError(f"Shift plan {plan.__name__} in {plan.__module__} does not implement {missing}")
+
+        identifiers = {}
+        for plan in plans.values():
+            cls._validate_plan(plan, event)
+            identifier = plan._identifier()
+            if identifier in identifiers:
+                other = identifiers[identifier]
+                raise ValueError(f"Shift plans {other.__name__} and {plan.__name__} use the same identifier {identifier}")
+            identifiers[identifier] = plan
         return plans
+
+
+class GenerationContext:
+    """Memoised generation of the plans in one export run.
+
+    Plans without a declared dependency are generated only when selected.
+    A dependency generates just the other plans declaring one of its rooms.
+    """
+
+    def __init__(self, plans: dict[str, type[ShiftPlan]], feeds: dict | None = None):
+        self.plans = plans
+        self.feeds = {} if feeds is None else feeds
+        self.warnings: list[str] = []
+        self._results: dict[str, list[Shift]] = {}
+        self._errors: dict[str, Exception] = {}
+        self._generating: set[str] = set()
+        self._warned: set[str] = set()
+
+    def shifts(self, name: str) -> list[Shift]:
+        if name in self._results:
+            return self._results[name]
+        if name in self._errors:
+            raise self._errors[name]
+        if name in self._generating:
+            raise CyclicDependencyError(f"Shift plan {name} depends on itself")
+        plan_class = self.plans[name]
+        self._generating.add(name)
+        try:
+            result = plan_class(feeds=self.feeds, context=self).fitted_shifts
+        except Exception as error:
+            self._errors[name] = error
+            raise
+        finally:
+            self._generating.discard(name)
+        self._results[name] = result
+        return result
+
+    def latest_end(self, room: Room, excluding: str, *, before: datetime | None = None) -> datetime | None:
+        ends = []
+        for name, plan_class in self.plans.items():
+            if name == excluding or not self._uses_room(plan_class, room) or self._waits_for_latest_shift(plan_class, room):
+                continue
+            try:
+                shifts = self.shifts(name)
+            except CyclicDependencyError:
+                raise
+            except Exception as error:
+                if name not in self._warned:
+                    self.warnings.append(f"Shift plan {name} failed while resolving a dependency: {error}")
+                    self._warned.add(name)
+                continue
+            ends.extend(
+                shift.ts_end
+                for shift in shifts
+                if self._same_target_room(shift.location, room) and (before is None or shift.ts_start < before)
+            )
+        return max(ends) if ends else None
+
+    @staticmethod
+    def _same_target_room(first: Room, second: Room) -> bool:
+        shown_first = first.displayed()
+        shown_second = second.displayed()
+        return same_room(shown_first, shown_second.name, shown_second.guid)
+
+    @classmethod
+    def _uses_room(cls, plan_class: type[ShiftPlan], room: Room) -> bool:
+        rooms = getattr(plan_class, "rooms", None)
+        if not isinstance(rooms, (list, tuple, RoomCatalogMeta)):
+            own_match = True
+        else:
+            own_match = any(cls._same_target_room(candidate, room) for candidate in rooms)
+        if own_match:
+            return True
+        parts = getattr(plan_class, "parts", ())
+        if isinstance(parts, tuple):
+            for part in parts:
+                if isinstance(part, type) and issubclass(part, ShiftPlan):
+                    if ShiftPlan._declares(part, "rooms") and cls._uses_room(part, room):
+                        return True
+        return False
+
+    @classmethod
+    def _waits_for_latest_shift(cls, plan_class: type[ShiftPlan], room: Room) -> bool:
+        waiting = getattr(plan_class, "start_after_latest_shift", ())
+        if isinstance(waiting, (list, tuple, RoomCatalogMeta)) and any(
+            cls._same_target_room(busy, room) for busy in waiting
+        ):
+            return True
+        parts = getattr(plan_class, "parts", ())
+        if isinstance(parts, tuple):
+            for part in parts:
+                if isinstance(part, type) and issubclass(part, ShiftPlan) and cls._waits_for_latest_shift(part, room):
+                    return True
+        return False

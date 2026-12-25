@@ -2,7 +2,7 @@
 
 from ccc import Congress
 from ccc import Congress40C3 as Congress_HMC
-from ccc import congress as _congress
+from ccc import base as _congress
 from locations.hmc import HMC
 
 __all__ = ["HMC", "Congress", "Congress_HMC"]

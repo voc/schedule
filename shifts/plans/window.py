@@ -1,4 +1,3 @@
-from abc import abstractmethod
 from datetime import date, datetime, timedelta
 
 from voc import Room
@@ -53,9 +52,12 @@ class WindowShiftPlan(ShiftPlan):
             cut[-2:] = [(cut[-2][0], cut[-1][1])]
         return cut
 
-    @abstractmethod
     def windows(self, room: Room) -> list[tuple[date, datetime, datetime]]:
-        """Return (schedule_day, start, end) intervals to cover for `room`."""
+        """Return (schedule_day, start, end) intervals to cover for `room`.
+
+        Plan families return their own windows followed by super().windows(room).
+        """
+        return []
 
     def cut(self, room: Room, day: date, start: datetime, end: datetime) -> list[tuple[datetime, datetime]]:
         """Partition a single window into (start, end) shift spans."""
@@ -65,8 +67,46 @@ class WindowShiftPlan(ShiftPlan):
             return [(start, end)]
         return self.slices(start, end, self.length, self.overlap, self.rest)
 
-    @property
-    def shifts(self) -> list[Shift]:
+    def _windows_by_day(
+        self,
+        room: Room,
+        first_day: date,
+        since: datetime,
+        until: datetime,
+        last_day: date,
+    ) -> list[tuple[date, datetime, datetime]]:
+        """Split [since, until) into one window per congress day in [first_day, last_day]."""
+        if since >= until:
+            return []
+        if first_day >= last_day:
+            return [(first_day, since, until)]
+        day_start = min(self._congress().DAY_PARTS.values())
+        shift_day = timedelta(hours=day_start.hour, minutes=day_start.minute, seconds=day_start.second)
+        if self.length is None:
+            days = [first_day + timedelta(days=offset) for offset in range((last_day - first_day).days + 1)]
+            splits = [
+                (day, boundary)
+                for day in days[1:]
+                if since < (boundary := datetime.combine(day, day_start)) < until
+            ]
+            start_day = max(first_day, min((since - shift_day).date(), last_day))
+            points = [since, *(boundary for _, boundary in splits), until]
+            labels = [start_day, *(day for day, _ in splits)]
+            return [
+                (label, begin, finish)
+                for label, begin, finish in zip(labels, points, points[1:])
+                if begin < finish
+            ]
+        windows: list[tuple[date, datetime, datetime]] = []
+        for start, end in self.cut(room, first_day, since, until):
+            on = max(first_day, min((start - shift_day).date(), last_day))
+            if windows and windows[-1][0] == on:
+                windows[-1] = (on, windows[-1][1], end)
+            else:
+                windows.append((on, start, end))
+        return windows
+
+    def _planned(self) -> list[tuple[int, None, Shift]]:
         shifts = []
         for room in self._rooms():
             slots: dict[date, int] = {}
@@ -76,4 +116,4 @@ class WindowShiftPlan(ShiftPlan):
                     slots[day] = slot + 1
                     guid = self._slot_guid(room, day, slot) if self.floating else None
                     shifts.append((self._congress().day_number(day), None, self._shift(start, end, room, source_guid=guid)))
-        return self._named(shifts)
+        return [*shifts, *super()._planned()]

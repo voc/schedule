@@ -1,3 +1,5 @@
+"""Base class for Chaos Communication Congress editions, metadata, sources, and discovery."""
+
 import inspect
 import os
 import sys
@@ -16,6 +18,7 @@ from voc import (
     Location,
     PretalxConference,
     Room,
+    RoomCatalog,
     Schedule,
     ScheduleDay,
 )
@@ -48,12 +51,14 @@ class Congress:
         "Night": time(21),
     }
 
-    # Optional room catalogs and ordered room sequences exposed by the edition.
-    Rooms: type | None = None
-    Stages: type | None = None
-    SoS: type | None = None
-    STAGES: Sequence[Room] = ()
-    SOS: Sequence[Room] = ()
+    # Room catalogs exposed by the edition (each supports both attribute access and Sequence[Room]).
+    Rooms: Sequence[Room] = RoomCatalog
+    Halls: Sequence[Room] = RoomCatalog
+    Stages: Sequence[Room] = RoomCatalog
+    SoS: Sequence[Room] = RoomCatalog
+    Workshop: Sequence[Room] = RoomCatalog
+    Assemblies: Sequence[Room] = RoomCatalog
+    Crews: Sequence[Room] = RoomCatalog
 
     # Default schedule URLs populated automatically by __init_subclass__ when YEAR/ACRONYM are set.
     VOC_SCHEDULE: str | None = None
@@ -124,7 +129,7 @@ class Congress:
             # Zero-length intervals fall into the day part containing `start`.
             finish += 1
 
-        shares = {}
+        shares: dict[str, int] = {}
         # Check across adjacent days so intervals starting before the first day part or ending past midnight match.
         for midnight in (-day, 0, day):
             for index, (name, opening) in enumerate(parts):
@@ -146,46 +151,16 @@ class Congress:
     @classmethod
     def shift_day(cls, index: int, day: date, start: time | None = None) -> ScheduleDay:
         """Return a contiguous 24-hour ScheduleDay starting at `start` (default: earliest DAY_PARTS boundary)."""
-        opening_time = min(cls.DAY_PARTS.values()) if start is None else start
-        zone = cls.tz()
-        opening = zone.localize(datetime.combine(day, opening_time))
-        closing = zone.localize(datetime.combine(day + timedelta(days=1), opening_time))
-        return ScheduleDay(json={
-            "index": index + 1,
-            "date": day.isoformat(),
-            "day_start": opening.isoformat(),
-            "day_end": closing.isoformat(),
-            "rooms": {},
-        })
+        from shifts.export import shift_day
+
+        return shift_day(cls, index, day, start)
 
     @classmethod
     def shift_schedule(cls, title: str, shifts: Sequence["Shift"]) -> Schedule:
         """Create an empty Schedule spanning the congress dates and every day a shift starts on."""
-        first_day, last_day = cls.event_dates(cls._year())
-        # Shift days start at the earliest DAY_PARTS boundary so post-midnight shifts belong to the previous day.
-        day_start = min(cls.DAY_PARTS.values())
-        days = [(shift.ts_start - timedelta(hours=day_start.hour, minutes=day_start.minute)).date() for shift in shifts]
-        # Start on Day 0 (day before the programme) at the latest, matching 39C3 block schedules.
-        first = min([first_day - timedelta(days=1), *days])
-        last = max([last_day, *days])
-        count = (last - first).days + 1
-        zone = cls.tz()
+        from shifts.export import shift_schedule
 
-        schedule = Schedule(
-            version=datetime.now().strftime("%Y-%m-%d %H:%M"),
-            conference={
-                "acronym": cls._acronym().lower(),
-                "title": title,
-                "start": first.isoformat(),
-                "end": last.isoformat(),
-                "daysCount": count,
-                "timeslot_duration": "00:15",
-                "time_zone_name": zone.zone,
-            },
-        )
-        # Schedule defaults to 23-hour days, leaving a 1-hour gap; shift schedules need contiguous 24-hour days.
-        schedule["conference"]["days"] = [cls.shift_day(index, first + timedelta(days=index), day_start) for index in range(count)]
-        return schedule
+        return shift_schedule(cls, title, shifts)
 
     @classmethod
     def shift_plans(cls) -> dict[str, type["ShiftPlan"]]:
@@ -250,8 +225,6 @@ class Congress:
 
         self.loaded_schedules: dict[str, Schedule] = {}
         self.targets: list[str] = list(self.TARGETS)
-        self.rooms: dict[str, Room] = {}
-        self.channels: dict[str, object] = {}
 
         self.output_dir: str | None = None
         self.secondary_output_dir: str | None = None
@@ -259,45 +232,40 @@ class Congress:
         if prepare_dirs:
             self._prepare_output_dirs(self.acronym)
 
+    def _pretalx(
+        self,
+        slug: str,
+        name: str,
+        *,
+        base_url: str = "https://cfp.cccv.de",
+        use_token: bool = True,
+    ) -> PretalxConference:
+        kwargs = {"use_token": True} if use_token else {}
+        return PretalxConference(
+            url=f"{base_url}/{slug}",
+            data={"name": name},
+            **kwargs,
+        )
+
     @cached_property
     def main_cfp(self) -> PretalxConference:
         """Main CfP Pretalx conference source (lazily initialized on first access)."""
-        return PretalxConference(
-            url=f"https://cfp.cccv.de/{self.acronym}",
-            data={"name": "fahrplan"},
-            use_token=True,
-        )
+        return self._pretalx(self.acronym, "fahrplan")
 
     @cached_property
     def sendezentrum(self) -> PretalxConference:
         """Sendezentrum Pretalx conference source (lazily initialized on first access)."""
-        return PretalxConference(
-            url=f"https://pretalx.c3voc.de/{self.acronym}-sendezentrum",
-            data={"name": "sendezentrum"},
-        )
-
-    @cached_property
-    def music(self) -> PretalxConference:
-        """Chaos Computer Music Club Pretalx source (lazily initialized on first access)."""
-        return PretalxConference(
-            url=f"https://cfp.cccv.de/{self.acronym}-chaos-computer-music-club",
-            data={"name": "music"},
-            use_token=True,
-        )
-
-    @cached_property
-    def punk(self) -> PretalxConference:
-        """Call for Punk Pretalx source (lazily initialized on first access)."""
-        return PretalxConference(
-            url=f"https://cfp.cccv.de/{self.acronym}-call-for-punk",
-            data={"name": "punk"},
-            use_token=True,
+        return self._pretalx(
+            f"{self.acronym}-sendezentrum",
+            "sendezentrum",
+            base_url="https://pretalx.c3voc.de",
+            use_token=False,
         )
 
     @cached_property
     def subconferences(self) -> list[GenericConference]:
         """Subconference sources merged alongside the main schedule."""
-        return [self.music, self.punk]
+        return []
 
     @property
     def start_date(self) -> date:
@@ -308,16 +276,6 @@ class Congress:
     def end_date(self) -> date:
         """Last inclusive programme date of this Congress edition."""
         return self.event_dates(self.year)[1]
-
-    @property
-    def EventStart(self) -> date:
-        """Backwards-compatible alias for `start_date`."""
-        return self.start_date
-
-    @property
-    def EventEnd(self) -> date:
-        """Backwards-compatible alias for `end_date`."""
-        return self.end_date
 
     def _prepare_output_dirs(self, xc3: str) -> None:
         global output_dir, secondary_output_dir, local

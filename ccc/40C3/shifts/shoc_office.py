@@ -2,17 +2,17 @@ from datetime import time, timedelta
 
 from shifts.plans import HoursShiftPlan
 
-from ..congress import Congress40C3
+from ..edition import Congress40C3
+from . import Rooms
 
 
 class ShocOffice(HoursShiftPlan):
     """Overlapping 2-hour SHOC office shifts in the A4 press centre on Days 1–4."""
 
-    team = "SHOC"
-    name = "Office"
+    identifier = "SHOC Office"
     congress = Congress40C3
     # Located in the A4 press centre.
-    rooms = [Congress40C3.Rooms.CRW_A4_PRSZ]
+    rooms = [Rooms.A4_PRSZ]
 
     # Programme days 1–4 with 2h shifts overlapping by 1h for handover.
     hours = {

@@ -19,6 +19,7 @@ class Shift:
     source_guid: str | None = None
     generator: str | None = None
     plan: str | None = None  # ShiftPlan subclass name; populated by the plan
+    keep_guid: bool = False
 
     def __init__(
         self,
@@ -32,6 +33,7 @@ class Shift:
         plan: str | None = None,
         *,
         guid: str | None = None,
+        keep_guid: bool = False,
     ) -> None:
         if source_guid is not None and guid is not None and source_guid != guid:
             raise ValueError("Cannot pass different source_guid and guid values")
@@ -43,6 +45,7 @@ class Shift:
         object.__setattr__(self, "source_guid", source_guid if source_guid is not None else guid)
         object.__setattr__(self, "generator", generator)
         object.__setattr__(self, "plan", plan)
+        object.__setattr__(self, "keep_guid", bool(keep_guid))
 
     @classmethod
     def between(cls, start: datetime, end: datetime, **fields) -> "Shift":
@@ -64,11 +67,14 @@ class Shift:
 
     @property
     def guid(self) -> str:
-        # Preserve imported/planned source_guid across rescheduling; namespace by generator and plan.
+        # Preserve imported/planned source_guid across rescheduling; namespace by virtual room, generator, and plan
+        # unless keep_guid preserves an explicit source talk GUID as-is.
         guid = self.source_guid or self._generate_guid()
+        if self.location.display_guid and self.location.display_guid != self.location.uid:
+            guid = gen_uuid(f"{guid}:{self.location.display_guid}")
         if self.generator:
             guid = gen_uuid(f"{guid}:{self.generator}")
-        if self.plan:
+        if self.plan and not (self.keep_guid and self.source_guid):
             guid = gen_uuid(f"{guid}:{self.plan}")
         return guid
 
@@ -87,20 +93,19 @@ class Shift:
         return replace(
             self,
             source_guid=self.source_guid or self._generate_guid(),
+            keep_guid=self.keep_guid and self.source_guid is not None,
             date=start.date(),
             start=start.time(),
             end=end.time(),
         )
 
     @staticmethod
-    def fit_schedule(
+    def fit_windows(
         shifts: Iterable["Shift"],
-        schedules: Iterable[Schedule | ScheduleXML],
-        start_offset: timedelta,
-        end_offset: timedelta,
+        windows: Iterable[tuple[datetime, datetime]],
     ) -> list["Shift"]:
-        """Clip shifts to the combined daily programme windows of schedules (expanded by offsets)."""
-        windows = Shift._programme_hours(schedules, start_offset, end_offset)
+        """Clip shifts to the first overlapping window in `windows`."""
+        windows = list(windows)
         fitted = []
         for shift in shifts:
             for opening, closing in windows:
@@ -112,6 +117,16 @@ class Shift:
                 fitted.append(shift.moved(start, end))
                 break
         return fitted
+
+    @staticmethod
+    def fit_schedule(
+        shifts: Iterable["Shift"],
+        schedules: Iterable[Schedule | ScheduleXML],
+        start_offset: timedelta,
+        end_offset: timedelta,
+    ) -> list["Shift"]:
+        """Clip shifts to the combined daily programme windows of schedules (expanded by offsets)."""
+        return Shift.fit_windows(shifts, Shift._programme_hours(schedules, start_offset, end_offset))
 
     @staticmethod
     def _programme_hours(
