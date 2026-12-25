@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from shifts.filters import EventFilter
 from shifts.plans import EntryShiftPlan
 
 from ..edition import Congress40C3
@@ -21,3 +22,9 @@ class C3VocAvTechnician(EntryShiftPlan):
 
     start_offset = timedelta(hours=-1)
     end_offset = timedelta(hours=1)
+
+    # Excluded pre-programme intros (other do_not_record events still need hall A/V technicians).
+    filters = (
+        EventFilter("847358c2-6979-5a68-8a76-cb1bfee71ba7"),  # ignore: Day 2 Modify #3950: Junghacker:innentag Einführung
+        EventFilter("2d1144c0-72fb-5c76-9711-604ea6650e47"),  # ignore: Day 3 Modify #3960: Azubi-Tag Einführung
+    )

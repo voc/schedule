@@ -11,6 +11,30 @@ FilterMatch = str | Mapping[str, Any] | Callable[[Event], bool]
 _SKIP_TARGETS = frozenset({"bounds", "shifts", "merge"})
 
 
+def _is_truthy_flag(value: Any) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int):
+        return value != 0
+    if isinstance(value, str):
+        return value.strip().casefold() in ("true", "1", "yes")
+    return False
+
+
+def _is_recording_optout(event: Event) -> bool:
+    if _is_truthy_flag(event.get("do_not_record")):
+        return True
+    if _is_truthy_flag(event.get("recording/optout")):
+        return True
+    recording = event.get("recording")
+    if isinstance(recording, Mapping) and _is_truthy_flag(recording.get("optout")):
+        return True
+    flags = event.get("flags")
+    if isinstance(flags, (list, tuple, set, frozenset)) and "DO_NOT_RECORD" in flags:
+        return True
+    return False
+
+
 @dataclass(frozen=True)
 class EventFilter:
     """One exclusion rule and which computations skip matching events.
@@ -59,6 +83,11 @@ class EventFilter:
     def exclude(cls, match: FilterMatch, *, separate_groups: bool = False) -> "EventFilter":
         """Exclude matching events from creating shifts."""
         return cls(match, skip="shifts", separate_groups=separate_groups)
+
+    @classmethod
+    def do_not_record(cls, *, skip: str | Iterable[str] = "shifts", separate_groups: bool = False) -> "EventFilter":
+        """Exclude recording opt-out events across schedule.json (v1/v2) and schedule.xml feeds."""
+        return cls(_is_recording_optout, skip=skip, separate_groups=separate_groups)
 
     def matches(self, event: Event) -> bool:
         if isinstance(self.match, str):

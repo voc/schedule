@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from shifts.filters import EventFilter
 from shifts.plans import EntryShiftPlan
 
@@ -6,15 +8,15 @@ from . import Rooms
 
 
 class C3VocLectureRecording(EntryShiftPlan):
-    """One shift per recordable talk on VOC stages, skipping recording opt-outs."""
+    """One shift per recordable talk on VOC stages (+15 min lead/lag), skipping recording opt-outs."""
 
     identifier = "Stream Recording"
     congress = Congress40C3
     rooms = Rooms.Stages
     schedules_to_fit = (Congress40C3.VOC_SCHEDULE, Congress40C3.SENDEZENTRUM_SCHEDULE)
 
-    # Skip recording opt-outs (JSON: do_not_record, XML: recording/optout).
-    filters = (
-        EventFilter({"do_not_record": lambda value: bool(value)}),
-        EventFilter({"recording/optout": ("true", "1")}),
-    )
+    lead = timedelta(minutes=15)
+    lag = timedelta(minutes=15)
+
+    # Skip recording opt-outs (JSON: do_not_record / flags, XML: recording/optout).
+    filters = (EventFilter.do_not_record(),)

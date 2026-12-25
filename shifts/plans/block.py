@@ -12,7 +12,9 @@ class BlockShiftPlan(ShiftPlan):
     """Fixed clock-time blocks repeated across configured days and rooms.
 
     When fit_schedules are provided and fit_to_programme is True, blocks are clipped to
-    the daily programme window expanded by start_offset and end_offset. Mixed with a plan family
+    the daily programme window expanded by start_offset and end_offset. When extend_last
+    is True, each rotation's final block on a day is extended when the fitted window ends
+    after the grid's latest planned block end. Mixed with a plan family
     that sets fit_to_programme = False (e.g. class X(NightShiftPlan, BlockShiftPlan)), say
     fit_to_programme = True in the plan to clip its blocks; the other shifts are never clipped.
     """
@@ -28,6 +30,9 @@ class BlockShiftPlan(ShiftPlan):
 
     # Rooms whose shifts cannot start until after the latest generated shift of every other plan there.
     start_after_latest_shift: list[Room] = []
+
+    # Extend each rotation's final block when a day's fitted end exceeds the grid's latest block end.
+    extend_last: bool = False
 
     def _planned(self) -> list[tuple[int, str | None, Shift]]:
         return [*self._fitted_blocks(), *super()._planned()]
@@ -77,6 +82,37 @@ class BlockShiftPlan(ShiftPlan):
         # Congress day opening boundary; blocks starting before it roll over to the next morning.
         return min(self._congress().DAY_PARTS.values())
 
+    def _extend_last_blocks(self, planned: list[tuple[int, str | None, Shift]]) -> list[Shift]:
+        """Extend each rotation's final block on a day when `last_event + end_offset` exceeds the grid end."""
+        congress = self._congress()
+        bounds = self._bounds()
+        if not bounds:
+            return [shift for _, _, shift in planned]
+
+        by_day_room: dict[tuple[int, int], list[int]] = {}
+        for index, (day, _, shift) in enumerate(planned):
+            by_day_room.setdefault((day, id(shift.location)), []).append(index)
+
+        shifts = [shift for _, _, shift in planned]
+        for (day, _), indices in by_day_room.items():
+            day_bounds = bounds.get(congress.day(day))
+            if day_bounds is None:
+                continue
+            closing = day_bounds[1] + self.end_offset
+            grid_end = max(shifts[i].ts_end for i in indices)
+            if closing <= grid_end:
+                continue
+            extra = closing - grid_end
+            last_by_rotation: dict[str | None, int] = {}
+            for i in indices:
+                _, rotation, _ = planned[i]
+                prev = last_by_rotation.get(rotation)
+                if prev is None or shifts[i].ts_end >= shifts[prev].ts_end:
+                    last_by_rotation[rotation] = i
+            for i in last_by_rotation.values():
+                shifts[i] = shifts[i].moved(shifts[i].ts_start, shifts[i].ts_end + extra)
+        return shifts
+
     def _fitted_blocks(self) -> list[tuple[int, str | None, Shift]]:
         """Clip the planned blocks to the programme before they are named, so labels and counters match the result."""
         planned = self._blocks()
@@ -86,6 +122,8 @@ class BlockShiftPlan(ShiftPlan):
         blocks = {shift.source_guid: (day, rotation) for day, rotation, shift in planned}
         shifts = [shift for _, _, shift in planned]
         if self.fit_to_programme and self.fit_schedules:
+            if self.extend_last:
+                shifts = self._extend_last_blocks(planned)
             shifts = Shift.fit_windows(shifts, self._fit_windows())
         fitted = []
         for shift in shifts:
