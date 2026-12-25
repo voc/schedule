@@ -17,6 +17,7 @@ class SignalRemoteQa(EntryShiftPlan):
 
     lead = timedelta(minutes=15)
     lag = timedelta(minutes=15)
+    keep_guid = True
 
     # Only run remote Q&A when recording/streaming is enabled (do_not_record is false).
     filters = (EventFilter.do_not_record(),)

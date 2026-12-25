@@ -19,6 +19,7 @@ class Shift:
     source_guid: str | None = None
     generator: str | None = None
     plan: str | None = None  # ShiftPlan subclass name; populated by the plan
+    keep_guid: bool = False
 
     def __init__(
         self,
@@ -32,6 +33,7 @@ class Shift:
         plan: str | None = None,
         *,
         guid: str | None = None,
+        keep_guid: bool = False,
     ) -> None:
         if source_guid is not None and guid is not None and source_guid != guid:
             raise ValueError("Cannot pass different source_guid and guid values")
@@ -43,6 +45,7 @@ class Shift:
         object.__setattr__(self, "source_guid", source_guid if source_guid is not None else guid)
         object.__setattr__(self, "generator", generator)
         object.__setattr__(self, "plan", plan)
+        object.__setattr__(self, "keep_guid", bool(keep_guid))
 
     @classmethod
     def between(cls, start: datetime, end: datetime, **fields) -> "Shift":
@@ -64,13 +67,14 @@ class Shift:
 
     @property
     def guid(self) -> str:
-        # Preserve imported/planned source_guid across rescheduling; namespace by virtual room, generator, and plan.
+        # Preserve imported/planned source_guid across rescheduling; namespace by virtual room, generator, and plan
+        # unless keep_guid preserves an explicit source talk GUID as-is.
         guid = self.source_guid or self._generate_guid()
         if self.location.display_guid and self.location.display_guid != self.location.uid:
             guid = gen_uuid(f"{guid}:{self.location.display_guid}")
         if self.generator:
             guid = gen_uuid(f"{guid}:{self.generator}")
-        if self.plan:
+        if self.plan and not (self.keep_guid and self.source_guid):
             guid = gen_uuid(f"{guid}:{self.plan}")
         return guid
 
@@ -89,6 +93,7 @@ class Shift:
         return replace(
             self,
             source_guid=self.source_guid or self._generate_guid(),
+            keep_guid=self.keep_guid and self.source_guid is not None,
             date=start.date(),
             start=start.time(),
             end=end.time(),

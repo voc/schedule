@@ -31,6 +31,9 @@ class EntryShiftPlan(ShiftPlan):
     # Maximum character length for each shortened talk title when merging 2+ talks.
     title_max_length = 30
 
+    # Preserve each talk's original event GUID instead of namespacing by plan (requires merge = 1).
+    keep_guid: bool = False
+
     @staticmethod
     def shorten_title(title: str, max_length: int = 30) -> str:
         """Shorten a talk title for merged shift names by dropping subtitles and truncating at a word boundary."""
@@ -67,6 +70,8 @@ class EntryShiftPlan(ShiftPlan):
         return " + ".join(self.shorten_title(title, self.title_max_length) for title in titles)
 
     def _planned(self) -> list[tuple[int, None, Shift, str | None]]:
+        if self.keep_guid and self.merge != 1:
+            raise ValueError(f"{type(self).__name__} cannot set keep_guid=True with merge={self.merge}")
         shifts = []
         for room in self._rooms():
             for day, entries in self._shift_entries(room).items():
@@ -81,10 +86,17 @@ class EntryShiftPlan(ShiftPlan):
                     end = max(entry.end for entry in group) + lag
 
                     detail = self._group_detail(group)
+                    source_guid = self._group_guid(group)
                     shifts.append((
                         self._congress().day_number(day),
                         None,
-                        self._shift(start, end, room, source_guid=self._group_guid(group)),
+                        self._shift(
+                            start,
+                            end,
+                            room,
+                            source_guid=source_guid,
+                            keep_guid=self.keep_guid and source_guid is not None,
+                        ),
                         detail,
                     ))
         return [*shifts, *super()._planned()]

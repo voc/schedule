@@ -492,6 +492,10 @@ class ShiftPlan(ABC):
             ):
                 raise TypeError(f"Shift plan {target.__name__} in {target.__module__}.parts must be a tuple of ShiftPlan classes")
             normalise_filters(target.filters)
+            if getattr(target, "keep_guid", False) and getattr(target, "merge", 1) != 1:
+                raise ValueError(
+                    f"Shift plan {target.__name__} in {target.__module__} cannot set keep_guid=True with merge={target.merge}"
+                )
 
             allowed = cls._settings_from(k for k in target.__mro__ if not k.__module__.startswith(local))
             for klass in target.__mro__:

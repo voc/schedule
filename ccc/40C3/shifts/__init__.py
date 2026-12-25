@@ -19,7 +19,8 @@ from .c3voc_av_technician import C3VocAvTechnician
 from .c3voc_backoffice import C3VocBackoffice
 from .c3voc_buildup import C3VocBuildup
 from .c3voc_helpdesk import C3VocHelpdesk
-from .c3voc_lecture_recording import C3VocLectureRecording
+from .c3voc_lecture_recording_camera import C3VocLectureRecordingCamera
+from .c3voc_lecture_recording_video import C3VocLectureRecordingVideo
 from .c3voc_teardown import C3VocTeardown
 from .hac_crowd_consulting import HacCrowdConsulting
 from .heralds import Heralds
@@ -37,7 +38,8 @@ __all__ = [
     "C3VocBackoffice",
     "C3VocBuildup",
     "C3VocHelpdesk",
-    "C3VocLectureRecording",
+    "C3VocLectureRecordingCamera",
+    "C3VocLectureRecordingVideo",
     "C3VocTeardown",
     "HacCrowdConsulting",
     "Heralds",
