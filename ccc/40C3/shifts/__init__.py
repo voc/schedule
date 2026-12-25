@@ -11,7 +11,6 @@ Rooms = Congress40C3.Rooms.use(
     SZB="Sendezentrum Bühne (B4, 1F)",
     B7_INFO_VOC="C3VOC Helpdesk (B7, GF)",
     B7_B71_VOC="C3VOC Office (B7, 1F)",
-    A4_PRSZ="Speakers' Desk (A4 Annex, 2F)",
 )
 
 

@@ -27,7 +27,7 @@ class Crews(RoomCatalog):
         char="VOC1",
     )
     A4_PRSZ = HMC.Office.PRESSEZENTRUM.use(
-        name="A4 Pressezentrum",
+        name="Speakers' Desk (A4 Annex, 2F)",
         description="Speaker’s Desk, Heralde, Mentalists, Stagemanagement",
         guid="fa5bce41-77d3-570d-92ab-a04230aee93c",
         char="PRSZ",
